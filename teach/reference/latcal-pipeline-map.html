@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LatCal Pipeline Map — Reference</title>
+<style>
+  :root {
+    --ink: #1b1d1f;
+    --sub: #5b6167;
+    --line: #dfe3e6;
+    --accent: #8a3ffc;
+    --accent-bg: #f4edff;
+    --stage-bg: #fafafa;
+    --code-bg: #f4f4f5;
+    --done-bg: #eefaf0;
+    --done-line: #b9e6c3;
+    --later-bg: #fff8ec;
+    --later-line: #f0dcae;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+    line-height: 1.55;
+  }
+  h1 { font-size: 1.6rem; margin-bottom: 0.2rem; }
+  .subtitle { color: var(--sub); font-size: 0.95rem; margin-top: 0; margin-bottom: 2rem; }
+  h2 { font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--sub);
+       border-bottom: 1px solid var(--line); padding-bottom: 0.4rem; margin-top: 2.5rem; }
+  code, pre {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.88em;
+  }
+  code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; }
+  .pipeline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    margin: 1.2rem 0;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+  }
+  .pipeline .stage {
+    background: var(--stage-bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.45rem 0.7rem;
+  }
+  .pipeline .stage.core { background: var(--accent-bg); border-color: #d9c4ff; font-weight: 600; }
+  .pipeline .arrow { color: var(--sub); }
+  .stagecard {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    margin: 0.9rem 0;
+    background: #fff;
+  }
+  .stagecard.core { border-color: #d9c4ff; background: var(--accent-bg); }
+  .stagecard h3 { margin: 0 0 0.3rem; font-size: 1rem; }
+  .stagecard .file { color: var(--sub); font-size: 0.82rem; margin-bottom: 0.5rem; }
+  .stagecard p { margin: 0.4rem 0; font-size: 0.93rem; }
+  .status {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    margin-left: 0.5rem;
+    vertical-align: middle;
+  }
+  .status.core { background: var(--accent); color: #fff; }
+  .status.later { background: var(--later-bg); border: 1px solid var(--later-line); color: #8a6414; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.88rem; margin: 0.8rem 0; }
+  th, td { border: 1px solid var(--line); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+  th { background: var(--code-bg); }
+  footer { margin-top: 3rem; color: var(--sub); font-size: 0.82rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+  a { color: var(--accent); }
+  @media print {
+    body { padding: 0.5in; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+
+<h1>LatCal Pipeline Map</h1>
+<p class="subtitle">The whole system, one screen. Every lesson slots into one box below.</p>
+
+<div class="pipeline">
+  <div class="stage">input text</div>
+  <div class="arrow">→</div>
+  <div class="stage">latex::expand</div>
+  <div class="arrow">→</div>
+  <div class="stage">limit (substitute)</div>
+  <div class="arrow">→</div>
+  <div class="stage">expr fast-path</div>
+  <div class="arrow">→</div>
+  <div class="stage core">tokenize</div>
+  <div class="arrow">→</div>
+  <div class="stage core">embed</div>
+  <div class="arrow">→</div>
+  <div class="stage core">attend</div>
+  <div class="arrow">→</div>
+  <div class="stage core">decode</div>
+  <div class="arrow">→</div>
+  <div class="stage">Answer</div>
+</div>
+
+<p>The purple boxes are <strong>the core neuro-symbolic engine</strong> —
+Milestone B in the curriculum, and the reason this project calls itself
+"neuro-symbolic" at all. Everything else is real, useful, and worth
+building (Milestone C) — but it's conventional parsing/preprocessing, not
+the "latent space + attention" idea.</p>
+
+<h2>The core engine, stage by stage</h2>
+
+<div class="stagecard core">
+  <h3>tokenize <span class="status core">core</span></h3>
+  <div class="file"><code>src/tokenizer.rs</code></div>
+  <p>Turns a raw string into a flat list of typed <code>Token</code>s
+  (numbers, currency, percent, operators, bare words). Pure lexical
+  classification — it does not decide what the input <em>means</em>, only
+  what kind of thing each piece <em>is</em>.</p>
+</div>
+
+<div class="stagecard core">
+  <h3>embed <span class="status core">core</span></h3>
+  <div class="file"><code>src/transformer.rs</code></div>
+  <p>Walks the tokens once and fills a <code>State</code> struct: buckets of
+  numbers, prices, percents, flags like <code>has_total</code>. This is
+  "embedding" in the symbolic sense — gathering structured slots — not the
+  ML sense (a learned dense vector). Same word, deliberately different
+  concept.</p>
+</div>
+
+<div class="stagecard core">
+  <h3>attend <span class="status core">core</span></h3>
+  <div class="file"><code>src/transformer.rs</code></div>
+  <p>Turns the <code>State</code> into a real vector <code>φ ∈ R¹⁸</code>
+  (<code>features()</code>), scores every <em>applicable</em> operation
+  class by a dot product against a hand-set weight row
+  (<code>score = w·φ</code>), and takes the <code>argmax</code>. This is
+  linear attention with zero training — the weights are chosen by a human,
+  not learned from data.</p>
+</div>
+
+<div class="stagecard core">
+  <h3>decode <span class="status core">core</span></h3>
+  <div class="file"><code>src/transformer.rs</code></div>
+  <p>Given the winning <code>Latent</code> variant, does the actual
+  arithmetic and formats an <code>Answer</code> (value, label, currency,
+  unit). Purely symbolic — no ambiguity left to resolve by this point.</p>
+</div>
+
+<h2>The supporting cast (Milestone C, later)</h2>
+
+<table>
+  <tr><th>File</th><th>Role</th></tr>
+  <tr>
+    <td><code>src/expr.rs</code></td>
+    <td>Recursive-descent evaluator for pure arithmetic expressions
+    (precedence, parens, unary minus, functions like <code>sin</code>,
+    <code>sqrt</code>). Self-gating: rejects anything with an unknown
+    letter, so natural-language input safely falls through to the engine
+    above.</td>
+  </tr>
+  <tr>
+    <td><code>src/latex.rs</code></td>
+    <td>A preprocessor that rewrites a LaTeX subset (<code>\frac</code>,
+    <code>\sqrt</code>, <code>\times</code>, …) into the plain forms the
+    tokenizer already understands. Runs <em>before</em> tokenizing, as a
+    pure string rewrite.</td>
+  </tr>
+  <tr>
+    <td>limit-by-substitution</td>
+    <td>Lives in <code>src/transformer.rs</code> but leans on
+    <code>expr.rs</code>: <code>lim VAR -&gt; POINT of EXPR</code> is solved
+    by substituting <code>POINT</code> for <code>VAR</code> as text, then
+    running the expression evaluator. No symbolic calculus anywhere.</td>
+  </tr>
+</table>
+
+<h2>The plausibility gate</h2>
+<p>Two checkpoints stop the engine from guessing when it shouldn't:</p>
+<ul>
+  <li><strong>Before <code>attend</code>:</strong> <code>has_anchor(state)
+  &amp;&amp; has_noise(tokens)</code> → if there's no math signal at all and
+  the input is mostly unrecognized words, bail out with
+  <code>NotMath</code> instead of attending to noise.</li>
+  <li><strong>Before the NL path even starts:</strong>
+  <code>looks_structured(input)</code> → if the input clearly tried to be a
+  structured expression (operators, parens, a known function/calculus word)
+  but the expression evaluator couldn't solve it, refuse rather than let
+  the NL classifier rescue a stray number out of the wreckage.</li>
+</ul>
+
+<footer>
+  Source of truth: <a href="https://github.com/lidm0707/latent-calculator">github.com/lidm0707/latent-calculator</a>.
+  Generated for the <code>teach/</code> workspace — see <code>../MISSION.md</code>.
+</footer>
+
+</body>
+</html>

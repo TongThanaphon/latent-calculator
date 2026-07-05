@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lesson 0001 — What Is a Token?</title>
+<style>
+  :root {
+    --ink: #1b1d1f;
+    --sub: #5b6167;
+    --line: #e3e6e9;
+    --accent: #8a3ffc;
+    --accent-ink: #5e2ca5;
+    --accent-bg: #f5eeff;
+    --code-bg: #f4f4f5;
+    --good: #157a3d;
+    --good-bg: #eafaf0;
+    --bad: #b3261e;
+    --bad-bg: #fdecea;
+    --warn-bg: #fff8ec;
+    --warn-line: #f0dcae;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+    line-height: 1.6;
+    font-size: 16.5px;
+  }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.78rem;
+    color: var(--accent-ink);
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  h1 { font-size: 1.9rem; margin: 0 0 0.3rem; }
+  .tagline { color: var(--sub); font-size: 1.02rem; margin-top: 0; }
+  h2 {
+    font-size: 1.25rem;
+    margin-top: 2.6rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 2px solid var(--line);
+  }
+  h3 { font-size: 1.05rem; margin-top: 1.6rem; }
+  p { margin: 0.7rem 0; }
+  code {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    background: var(--code-bg);
+    padding: 0.1em 0.4em;
+    border-radius: 4px;
+    font-size: 0.88em;
+  }
+  pre {
+    background: var(--code-bg);
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    font-size: 0.87rem;
+    line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .callout {
+    background: var(--accent-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .callout strong { color: var(--accent-ink); }
+  .pipeline-mini {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+    margin: 1rem 0;
+  }
+  .pipeline-mini .here { background: var(--accent); color: #fff; padding: 0.15rem 0.5rem; border-radius: 6px; font-weight: 600; }
+  .pipeline-mini .dim { color: var(--sub); }
+  .pipeline-mini .arrow { color: var(--sub); }
+  table { border-collapse: collapse; width: 100%; margin: 0.9rem 0; font-size: 0.92rem; }
+  th, td { border: 1px solid var(--line); padding: 0.45rem 0.65rem; text-align: left; }
+  th { background: var(--code-bg); }
+  td code, th code { font-size: 0.85em; }
+  details {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    margin: 0.7rem 0;
+  }
+  details summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+  details[open] summary { margin-bottom: 0.5rem; }
+  .checklist { list-style: none; padding: 0; margin: 1rem 0; }
+  .checklist li {
+    padding: 0.5rem 0.7rem 0.5rem 2.1rem;
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.95rem;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li::before {
+    content: "";
+    position: absolute;
+    left: 0.4rem;
+    top: 0.65rem;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--sub);
+    border-radius: 4px;
+  }
+  .quiz {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.1rem 1.2rem 1.3rem;
+    margin: 1.4rem 0;
+  }
+  .quiz .q-title { font-weight: 600; margin-bottom: 0.7rem; }
+  .quiz .options { display: flex; flex-direction: column; gap: 0.5rem; }
+  .quiz .option {
+    text-align: left;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.92rem;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--ink);
+  }
+  .quiz .option:hover:not(:disabled) { border-color: var(--accent); }
+  .quiz .option:disabled { cursor: default; }
+  .quiz .option.correct { background: var(--good-bg); border-color: var(--good); }
+  .quiz .option.incorrect { background: var(--bad-bg); border-color: var(--bad); }
+  .quiz .explain {
+    display: none;
+    margin-top: 0.8rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 8px;
+    background: var(--code-bg);
+    font-size: 0.9rem;
+  }
+  .quiz .explain.show { display: block; }
+  .quiz .explain .verdict { font-weight: 700; }
+  .quiz .explain .verdict.good-text { color: var(--good); }
+  .quiz .explain .verdict.bad-text { color: var(--bad); }
+  .ask-teacher {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-line);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.92rem;
+    margin: 1.4rem 0;
+  }
+  .cmd {
+    background: #1b1d1f;
+    color: #eee;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+  }
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.3rem;
+    border-top: 1px solid var(--line);
+    color: var(--sub);
+    font-size: 0.85rem;
+  }
+  a { color: var(--accent-ink); }
+</style>
+</head>
+<body>
+
+<div class="eyebrow">Lesson 0001 · Milestone A — Tokenizing &amp; Rust Foundations</div>
+<h1>What Is a Token?</h1>
+<p class="tagline">Building LatCal's very first pipeline stage: raw text → a list of typed pieces.</p>
+
+<div class="callout">
+  <strong>Why this matters:</strong> the whole mission is understanding a
+  neuro-symbolic latent-space engine from scratch. That engine has to eat
+  <em>something</em> — and it can't eat a raw string. Every stage after this
+  one (embedding, attention, decoding) assumes the input has already been
+  chopped into typed pieces. Get this stage wrong or skip understanding it,
+  and everything downstream is standing on sand.
+</div>
+
+<div class="pipeline-mini">
+  <span class="here">tokenize</span>
+  <span class="arrow">→</span>
+  <span class="dim">embed</span>
+  <span class="arrow">→</span>
+  <span class="dim">attend</span>
+  <span class="arrow">→</span>
+  <span class="dim">decode</span>
+  <span class="arrow">→</span>
+  <span class="dim">Answer</span>
+</div>
+<p style="font-size:0.85rem; color:var(--sub);">Full map: <code>../reference/latcal-pipeline-map.html</code></p>
+
+<h2>1. What is a token?</h2>
+<p>
+  A <strong>token</strong> is one meaningful chunk of your input, already
+  classified into a kind. Tokenizing (also called <em>lexing</em> or
+  <em>scanning</em>) is the process of turning a raw string like
+  <code>"3 + 4"</code> into a list of these chunks:
+</p>
+<pre><code>"3 + 4"   →   [ Number(3.0), Op(Add), Number(4.0) ]</code></pre>
+<p>
+  Notice what tokenizing does <em>not</em> do: it doesn't know that
+  <code>3 + 4</code> equals <code>7</code>, and it doesn't even know that
+  this is a complete, valid expression. It only answers one question per
+  chunk: <em>"what kind of thing is this?"</em> Deciding what the sequence
+  of tokens <em>means</em> is a separate job for a later stage — in
+  LatCal's case, that's <code>embed</code> and <code>attend</code>, which
+  you'll build in later lessons.
+</p>
+<p>
+  This separation — lexing first, meaning later — is standard across almost
+  every real parser and compiler. For a rigorous, free, and very readable
+  treatment of exactly this idea, see Bob Nystrom's
+  <a href="https://craftinginterpreters.com/scanning.html">Crafting
+  Interpreters, chapter "Scanning"</a>. You don't need to read it to do this
+  lesson, but it's the canonical reference if you want to go deeper later.
+</p>
+
+<h2>2. Why an <code>enum</code>, not just strings?</h2>
+<p>
+  You could represent a token as a plain string and figure out its kind
+  later with more string comparisons — but then every downstream function
+  has to re-parse the string to know what it's looking at. Rust gives you a
+  better tool: an <strong><code>enum</code> that carries data</strong>. Each
+  variant can hold a different payload:
+</p>
+<pre><code>#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArithOp {
+    Add,
+    Sub,
+    Mul,
+    Div,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Token {
+    Number(f64),
+    Op(ArithOp),
+}</code></pre>
+<p>
+  This is exactly the shape used in the real LatCal
+  <a href="https://github.com/lidm0707/latent-calculator/blob/main/src/tokenizer.rs"><code>src/tokenizer.rs</code></a>
+  (trimmed down — the real one has more variants, which you'll add in
+  Lesson 0003). Once a value is typed as <code>Token</code>, Rust's
+  <code>match</code> forces you to handle every variant — the compiler
+  won't let you forget a case. See
+  <a href="https://doc.rust-lang.org/book/ch06-00-enums.html">The Rust
+  Book, ch6</a> if the syntax below feels unfamiliar; it's also captured in
+  <code>../reference/rust-syntax-cheatsheet.html</code> for quick lookup
+  later.
+</p>
+<pre><code>match piece {
+    "+" => Some(Token::Op(ArithOp::Add)),
+    "-" => Some(Token::Op(ArithOp::Sub)),
+    "*" => Some(Token::Op(ArithOp::Mul)),
+    "/" => Some(Token::Op(ArithOp::Div)),
+    _   => None,  // not an operator symbol
+}</code></pre>
+<p>
+  Why <code>Option&lt;Token&gt;</code> and not just <code>Token</code>?
+  Because classification can fail — a piece might be garbage, or (for now)
+  something you haven't taught the tokenizer about yet. Rust has no
+  <code>null</code>; "maybe a value" is spelled
+  <a href="https://doc.rust-lang.org/std/option/enum.Option.html"><code>Option&lt;T&gt;</code></a>:
+  either <code>Some(value)</code> or <code>None</code>. This will matter a
+  lot more once you reach the "reject, don't guess" lessons in Milestone B —
+  the habit of representing "I don't know" as <code>None</code> rather than
+  inventing a fake value starts here.
+</p>
+
+<h2>3. Your task</h2>
+<p>
+  Build a tokenizer that handles whitespace-separated numbers and the four
+  arithmetic operators — nothing else yet (no currency, no words, no glued
+  symbols like <code>"5+3"</code> with no spaces — those come in later
+  lessons on purpose).
+</p>
+
+<h3>Spec — what your function must do</h3>
+<table>
+  <tr><th>Input</th><th>Expected tokens</th></tr>
+  <tr><td><code>"3 + 4"</code></td><td><code>[Number(3.0), Op(Add), Number(4.0)]</code></td></tr>
+  <tr><td><code>"10 * 2"</code></td><td><code>[Number(10.0), Op(Mul), Number(2.0)]</code></td></tr>
+  <tr><td><code>"7 / 2"</code></td><td><code>[Number(7.0), Op(Div), Number(2.0)]</code></td></tr>
+  <tr><td><code>"9 - 3 - 1"</code></td><td><code>[Number(9.0), Op(Sub), Number(3.0), Op(Sub), Number(1.0)]</code></td></tr>
+</table>
+
+<h3>Where it goes</h3>
+<p>
+  Your local crate already has an empty <code>src/tokenizer.rs</code> and
+  <code>src/lib.rs</code> that declares <code>pub mod tokenizer;</code>.
+  Write the enums and functions below into <code>src/tokenizer.rs</code>.
+</p>
+
+<h3>Skeleton — fill in the <code>TODO</code>s</h3>
+<pre><code>#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArithOp {
+    Add,
+    Sub,
+    Mul,
+    Div,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Token {
+    Number(f64),
+    Op(ArithOp),
+}
+
+pub fn tokenize(input: &str) -> Vec&lt;Token&gt; {
+    let mut out = Vec::new();
+    for piece in input.split_whitespace() {
+        // TODO: classify `piece`, and if it's Some(token), push it onto `out`.
+        // Hint: `if let Some(tok) = classify(piece) { ... }`
+    }
+    out
+}
+
+fn classify(piece: &str) -> Option&lt;Token&gt; {
+    // TODO 1: match `piece` against "+", "-", "*", "/" and return
+    //         Some(Token::Op(...)) for each.
+    // TODO 2: otherwise, try `piece.parse::&lt;f64&gt;()` — if it succeeds,
+    //         return Some(Token::Number(...)).
+    // TODO 3: otherwise, return None.
+    todo!()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn simple_addition() {
+        assert_eq!(
+            tokenize("3 + 4"),
+            vec![Token::Number(3.0), Token::Op(ArithOp::Add), Token::Number(4.0)]
+        );
+    }
+
+    // TODO: add at least one more test from the spec table above.
+}</code></pre>
+
+<details>
+  <summary>Hint 1 — converting a parse failure into Option</summary>
+  <p>
+    <code>piece.parse::&lt;f64&gt;()</code> returns a
+    <code>Result&lt;f64, _&gt;</code>, not an <code>Option</code>. Call
+    <code>.ok()</code> on it to turn <code>Err</code> into <code>None</code>
+    and <code>Ok(v)</code> into <code>Some(v)</code>:
+  </p>
+  <pre><code>let maybe_number: Option&lt;f64&gt; = piece.parse::&lt;f64&gt;().ok();</code></pre>
+</details>
+
+<details>
+  <summary>Hint 2 — combining the two checks in <code>classify</code></summary>
+  <p>One way to shape it (there are several valid ways — this is just one):</p>
+  <pre><code>fn classify(piece: &str) -> Option&lt;Token&gt; {
+    match piece {
+        "+" => return Some(Token::Op(ArithOp::Add)),
+        "-" => return Some(Token::Op(ArithOp::Sub)),
+        "*" => return Some(Token::Op(ArithOp::Mul)),
+        "/" => return Some(Token::Op(ArithOp::Div)),
+        _ => {}
+    }
+    piece.parse::&lt;f64&gt;().ok().map(Token::Number)
+}</code></pre>
+  <p>
+    <code>.map(Token::Number)</code> is a shorthand for "if this is
+    <code>Some(v)</code>, wrap it as <code>Some(Token::Number(v))</code>;
+    if it's <code>None</code>, leave it <code>None</code>." You don't have
+    to use this style — a plain <code>match</code> on the parsed
+    <code>Option</code> works too.
+  </p>
+</details>
+
+<h3>Definition of done</h3>
+<ul class="checklist">
+  <li><code>ArithOp</code> and <code>Token</code> enums are in <code>src/tokenizer.rs</code>, matching the spec.</li>
+  <li><code>tokenize</code> and <code>classify</code> are implemented (no <code>todo!()</code> left).</li>
+  <li>The <code>simple_addition</code> test is in place, plus at least one more of your own from the spec table.</li>
+  <li>Running the command below shows all tests passing.</li>
+</ul>
+<div class="cmd">cargo test</div>
+
+<div class="ask-teacher">
+  <strong>Stuck, or something feels off?</strong> Ask your teacher (the
+  agent in your coding session) — paste the compiler error, or just ask
+  "why does this work this way?" That's what the session is for. Don't
+  fight a borrow-checker error alone for 20 minutes; ask.
+</div>
+
+<h2>4. Check your understanding</h2>
+<p>Answer each question — you'll get feedback immediately.</p>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q1. With the tokenizer you just built, what does <code>tokenize("5+3")</code> (no spaces around <code>+</code>) produce?</div>
+  <div class="options">
+    <button class="option" data-correct="false">[Number(5.0), Op(Add), Number(3.0)] — same as "5 + 3"</button>
+    <button class="option" data-correct="true">An empty list — "5+3" is one whitespace piece, and classify() rejects it</button>
+    <button class="option" data-correct="false">A compile error</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p><code>split_whitespace()</code> treats <code>"5+3"</code> as a single
+    piece (no space to split on). <code>classify("5+3")</code> doesn't match
+    any operator string exactly, and <code>"5+3".parse::&lt;f64&gt;()</code>
+    fails too — so it returns <code>None</code>, and nothing gets pushed.
+    Real LatCal's tokenizer has an extra <code>split_ops</code> step
+    specifically to handle this; that's coming in Lesson 0003.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q2. Why does <code>Token::Number</code> hold an <code>f64</code> instead of an <code>i32</code>?</div>
+  <div class="options">
+    <button class="option" data-correct="false">f64 is faster to compute with than i32 in Rust</button>
+    <button class="option" data-correct="true">Later stages need to represent prices, percents, and division results — a single uniform numeric type avoids constant conversions</button>
+    <button class="option" data-correct="false">Rust doesn't have an i32 type</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>LatCal's numbers eventually flow into division, percentages, and
+    currency — all of which need fractional values. Rather than juggling
+    <code>i32</code> for "clean" numbers and <code>f64</code> for
+    everything else (with conversions at every boundary), the whole
+    pipeline standardizes on <code>f64</code>. One type, no surprises at
+    the seams.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q3. Why return <code>Option&lt;Token&gt;</code> from <code>classify</code> instead of always returning a real <code>Token</code> (e.g. a made-up <code>Token::Invalid</code> variant)?</div>
+  <div class="options">
+    <button class="option" data-correct="false">Option is required by the Rust compiler for all functions</button>
+    <button class="option" data-correct="true">"I couldn't classify this" is a distinct outcome from "I classified this as garbage" — None says the former honestly</button>
+    <button class="option" data-correct="false">It makes the function run faster</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>This is a small preview of a theme that comes back hard in Milestone
+    B: LatCal's whole design philosophy is "reject, don't guess." A fake
+    <code>Token::Invalid</code> variant would force every downstream match
+    to decide what to do with garbage data that pretends to be a real
+    token. <code>None</code> keeps "this didn't classify" and "this
+    classified as something" as genuinely different, checkable states.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q4. What does <code>#[derive(PartialEq)]</code> on <code>Token</code> give you, and why do you need it for this lesson specifically?</div>
+  <div class="options">
+    <button class="option" data-correct="false">It lets you print a Token with println!("{:?}", token)</button>
+    <button class="option" data-correct="true">It lets you compare two Tokens with == , which is what assert_eq! needs to check your tests</button>
+    <button class="option" data-correct="false">It lets you clone a Token</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p><code>{:?}</code> printing comes from <code>Debug</code>, not
+    <code>PartialEq</code>. Cloning comes from <code>Clone</code>.
+    <code>PartialEq</code> specifically enables <code>==</code> (and by
+    extension <code>assert_eq!</code>), which is exactly what your
+    <code>simple_addition</code> test relies on to check the tokenizer's
+    output against the expected <code>Vec&lt;Token&gt;</code>.</p>
+  </div>
+</div>
+
+<h2>What's next</h2>
+<p>
+  <strong>Lesson 0002</strong> adds a <code>Word(&amp;str)</code> variant so
+  the tokenizer can recognize things like <code>"buy"</code> or
+  <code>"dogs"</code> — and the moment a variant <em>borrows</em> from the
+  input string, Rust requires you to say so explicitly with a lifetime:
+  <code>Token&lt;'a&gt;</code>. That single character is the whole lesson.
+</p>
+
+<footer>
+  Reference docs: <code>../reference/latcal-pipeline-map.html</code> ·
+  <code>../reference/rust-syntax-cheatsheet.html</code><br>
+  Source of truth: <a href="https://github.com/lidm0707/latent-calculator">github.com/lidm0707/latent-calculator</a>
+</footer>
+
+<script>
+document.querySelectorAll('[data-quiz]').forEach(function (quiz) {
+  var options = quiz.querySelectorAll('.option');
+  var explain = quiz.querySelector('.explain');
+  var verdict = quiz.querySelector('.verdict');
+  options.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var isCorrect = btn.getAttribute('data-correct') === 'true';
+      options.forEach(function (b) { b.disabled = true; });
+      btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+      if (!isCorrect) {
+        options.forEach(function (b) {
+          if (b.getAttribute('data-correct') === 'true') b.classList.add('correct');
+        });
+      }
+      verdict.textContent = isCorrect ? 'Correct.' : 'Not quite.';
+      verdict.className = 'verdict ' + (isCorrect ? 'good-text' : 'bad-text');
+      explain.classList.add('show');
+    });
+  });
+});
+</script>
+
+</body>
+</html>

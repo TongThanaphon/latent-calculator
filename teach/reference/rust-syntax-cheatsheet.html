@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rust Syntax Cheat Sheet — Reference</title>
+<style>
+  :root {
+    --ink: #1b1d1f;
+    --sub: #5b6167;
+    --line: #dfe3e6;
+    --accent: #d33847;
+    --accent-bg: #fdeceb;
+    --code-bg: #f4f4f5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+    line-height: 1.55;
+  }
+  h1 { font-size: 1.6rem; margin-bottom: 0.2rem; }
+  .subtitle { color: var(--sub); font-size: 0.95rem; margin-top: 0; margin-bottom: 2rem; }
+  h2 {
+    font-size: 1rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent);
+    border-bottom: 1px solid var(--line); padding-bottom: 0.4rem; margin-top: 2.2rem;
+  }
+  .entry { margin: 1.1rem 0; }
+  .entry .term { font-weight: 600; font-size: 0.98rem; }
+  .entry .from { color: var(--sub); font-size: 0.78rem; margin-left: 0.4rem; }
+  .entry p { margin: 0.25rem 0 0.5rem; font-size: 0.92rem; }
+  pre {
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 0.7rem 0.9rem;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    margin: 0.3rem 0;
+  }
+  code {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  :not(pre) > code {
+    background: var(--code-bg);
+    padding: 0.08em 0.35em;
+    border-radius: 4px;
+  }
+  .growing {
+    background: var(--accent-bg);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.85rem;
+    margin-bottom: 1.5rem;
+  }
+  a { color: var(--accent); }
+  @media print { body { padding: 0.5in; } a { color: inherit; } }
+</style>
+</head>
+<body>
+
+<h1>Rust Syntax Cheat Sheet</h1>
+<p class="subtitle">Only the syntax actually used so far in <code>teach/lessons/</code>, in the order it first showed up.</p>
+<div class="growing">This is a <strong>living document</strong> — it grows one entry at a time, right after a lesson uses something new. If a lesson used it, it's here.</div>
+
+<h2>From Lesson 0001 — first tokenizer</h2>
+
+<div class="entry">
+  <span class="term">enum with data</span>
+  <span class="from">Rust Book ch6</span>
+  <p>An <code>enum</code> variant can carry its own data. Different variants can carry <em>different</em> data — this is what makes a token type work: one type, several shapes.</p>
+<pre>enum Token {
+    Number(f64),      // carries one f64
+    Op(ArithOp),       // carries one ArithOp
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>#[derive(...)]</code></span>
+  <span class="from">Rust Book ch5/ch10</span>
+  <p>Auto-generates common trait implementations above the item it decorates. <code>Debug</code> lets you <code>{:?}</code>-print a value; <code>Clone</code> lets you <code>.clone()</code> it; <code>PartialEq</code> lets you use <code>==</code> and <code>assert_eq!</code> on it.</p>
+<pre>#[derive(Debug, Clone, PartialEq)]
+enum Token { /* ... */ }</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>match</code></span>
+  <span class="from">Rust Book ch6</span>
+  <p>Pattern-matches on a value and must cover every case (the compiler checks this — "exhaustiveness"). This is how you get the data back out of an enum variant.</p>
+<pre>match piece {
+    "+" => Some(Token::Op(ArithOp::Add)),
+    "-" => Some(Token::Op(ArithOp::Sub)),
+    _   => None,   // catch-all: anything else
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>Option&lt;T&gt;</code></span>
+  <span class="from"><a href="https://doc.rust-lang.org/std/option/enum.Option.html">std::option::Option</a></span>
+  <p>Rust has no <code>null</code>. "Maybe a value" is spelled <code>Option&lt;T&gt;</code>: either <code>Some(value)</code> or <code>None</code>. A function that can fail to classify its input returns <code>Option&lt;Token&gt;</code>, not a sentinel value.</p>
+<pre>fn classify(piece: &str) -> Option<Token> {
+    // ...
+    None   // "couldn't classify this"
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>str::parse::&lt;T&gt;()</code> and <code>.ok()</code></span>
+  <span class="from">std docs</span>
+  <p><code>"3".parse::&lt;f64&gt;()</code> returns a <code>Result&lt;f64, ParseFloatError&gt;</code> — it can fail (e.g. on <code>"abc"</code>). <code>.ok()</code> throws away the error and turns it into an <code>Option&lt;f64&gt;</code>, which is usually what you want when you're about to fall through to "not a number" anyway.</p>
+<pre>let n: Option<f64> = piece.parse::<f64>().ok();</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>Vec&lt;T&gt;</code> — <code>new()</code> / <code>push()</code></span>
+  <span class="from">Rust Book ch8</span>
+  <p>A growable list. <code>Vec::new()</code> starts empty; <code>.push(x)</code> appends. Building a token list is exactly this: start empty, push one token per recognized piece.</p>
+<pre>let mut out: Vec<Token> = Vec::new();
+out.push(Token::Number(3.0));</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>str::split_whitespace()</code></span>
+  <span class="from">std docs</span>
+  <p>Splits a string on runs of whitespace and skips empty pieces — simpler and safer than splitting on a single literal space. Returns an iterator of <code>&str</code> slices <em>borrowed</em> from the original string (no copying).</p>
+<pre>for piece in input.split_whitespace() {
+    // piece: &str
+}</pre>
+</div>
+
+<h2>From Lesson 0002 — borrowing and lifetimes</h2>
+
+<div class="entry">
+  <span class="term">lifetime parameter on an <code>enum</code></span>
+  <span class="from">Rust Book ch10.3</span>
+  <p>The moment a variant holds a reference (<code>&str</code>, not <code>String</code>), the type itself needs a named lifetime — a promise about how long that reference stays valid. Nothing changes at runtime; it's a compile-time-only relationship.</p>
+<pre>enum Token<'a> {
+    Number(f64),
+    Word(&'a str),   // borrows — needs 'a
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term">threading a lifetime through a function signature</span>
+  <span class="from">Rust Book ch10.3</span>
+  <p>A function that hands back a type carrying a lifetime has to name it too, tying the output's validity to an input's.</p>
+<pre>fn tokenize<'a>(input: &'a str) -> Vec<Token<'a>> { /* ... */ }</pre>
+</div>
+
+<div class="entry">
+  <span class="term">elided lifetime — <code>'_</code></span>
+  <span class="from">Rust Book ch10.3</span>
+  <p>When a function has exactly one reference input, Rust can usually infer which lifetime an output reference should use. <code>'_</code> means "yes, there's a lifetime here, infer it" — shorter than inventing and spelling out a name.</p>
+<pre>fn classify(piece: &str) -> Option<Token<'_>> { /* ... */ }</pre>
+</div>
+
+<div class="entry">
+  <span class="term">own (<code>String</code>) vs. borrow (<code>&str</code>)</span>
+  <span class="from">Rust Book ch4</span>
+  <p><code>String</code> owns a heap allocation — self-contained, but costs a copy to create. <code>&str</code> borrows: a pointer + length into memory owned elsewhere — free to create, but the compiler must prove it never outlives that memory (hence lifetimes).</p>
+</div>
+
+<h2>From Lesson 0003 — splitting glued operators</h2>
+
+<div class="entry">
+  <span class="term"><code>str::bytes()</code> + <code>.any(...)</code></span>
+  <span class="from">std docs</span>
+  <p>Quick existence check over raw bytes — cheaper than iterating chars when you only care about ASCII properties like "contains a digit."</p>
+<pre>let has_digit = raw.bytes().any(|b| b.is_ascii_digit());</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>str::char_indices()</code></span>
+  <span class="from"><a href="https://doc.rust-lang.org/std/primitive.str.html#method.char_indices">std docs</a></span>
+  <p>Like iterating characters, but each item is <code>(byte_index, char)</code>. You need the byte index — not a character count — because that's what <code>&str</code> slicing (<code>s[a..b]</code>) actually indexes by.</p>
+<pre>for (i, c) in raw.char_indices() {
+    // i is a BYTE offset, valid for slicing raw[i..]
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>char::len_utf8()</code></span>
+  <span class="from">std docs</span>
+  <p>How many bytes this specific character occupies in UTF-8 (1 to 4). ASCII characters are always 1; slicing past a character should always advance by <code>len_utf8()</code>, not a hardcoded <code>1</code>, so the code stays correct for non-ASCII input.</p>
+</div>
+
+<div class="entry">
+  <span class="term">slicing a <code>&str</code> — <code>&s[a..b]</code></span>
+  <span class="from">Rust Book ch4.3</span>
+  <p>Returns a borrowed sub-slice covering byte offsets <code>a..b</code>. <strong>Must</strong> land on character boundaries on both ends, or it panics at runtime — this is exactly why byte offsets from <code>char_indices()</code>/<code>len_utf8()</code> matter instead of guessing.</p>
+</div>
+
+<div class="entry">
+  <span class="term"><code>&[T]::contains(&x)</code></span>
+  <span class="from">std docs</span>
+  <p>Checks whether a slice contains a value equal to <code>x</code> — linear scan. Handy for small fixed lookup lists like a set of operator characters.</p>
+<pre>const OPS: &[char] = &['+', '-', '*', '/'];
+if OPS.contains(&c) { /* ... */ }</pre>
+</div>
+
+<div class="entry">
+  <span class="term">fully elided lifetimes</span>
+  <span class="from">Rust Book ch10.3</span>
+  <p>A function with exactly one reference parameter and a reference return value doesn't need <em>any</em> lifetime annotation written out — Rust's elision rules assign the input's lifetime to the output automatically.</p>
+<pre>fn split_ops(raw: &str) -> Vec<&str> { /* ... */ }
+// desugars to: fn split_ops<'a>(raw: &'a str) -> Vec<&'a str></pre>
+</div>
+
+<footer style="margin-top:3rem; color:var(--sub); font-size:0.82rem; border-top:1px solid var(--line); padding-top:1rem;">
+  See also <code>../reference/latcal-pipeline-map.html</code> for the architecture this syntax is building toward.
+</footer>
+
+</body>
+</html>

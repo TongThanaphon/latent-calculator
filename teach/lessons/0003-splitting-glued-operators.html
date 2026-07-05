@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lesson 0003 — Splitting Glued Operators</title>
+<style>
+  :root {
+    --ink: #1b1d1f;
+    --sub: #5b6167;
+    --line: #e3e6e9;
+    --accent: #1c7ed6;
+    --accent-ink: #0b5a9c;
+    --accent-bg: #eaf4fd;
+    --code-bg: #f4f4f5;
+    --good: #157a3d;
+    --good-bg: #eafaf0;
+    --bad: #b3261e;
+    --bad-bg: #fdecea;
+    --warn-bg: #fff8ec;
+    --warn-line: #f0dcae;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+    line-height: 1.6;
+    font-size: 16.5px;
+  }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.78rem;
+    color: var(--accent-ink);
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  h1 { font-size: 1.9rem; margin: 0 0 0.3rem; }
+  .tagline { color: var(--sub); font-size: 1.02rem; margin-top: 0; }
+  h2 {
+    font-size: 1.25rem;
+    margin-top: 2.6rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 2px solid var(--line);
+  }
+  h3 { font-size: 1.05rem; margin-top: 1.6rem; }
+  p { margin: 0.7rem 0; }
+  code {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    background: var(--code-bg);
+    padding: 0.1em 0.4em;
+    border-radius: 4px;
+    font-size: 0.88em;
+  }
+  pre {
+    background: var(--code-bg);
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    font-size: 0.87rem;
+    line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .callout {
+    background: var(--accent-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .callout strong { color: var(--accent-ink); }
+  .recap {
+    background: var(--good-bg);
+    border-left: 4px solid var(--good);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .gotcha {
+    background: var(--warn-bg);
+    border-left: 4px solid #c98a1f;
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .pipeline-mini {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+    margin: 1rem 0;
+  }
+  .pipeline-mini .here { background: var(--accent); color: #fff; padding: 0.15rem 0.5rem; border-radius: 6px; font-weight: 600; }
+  .pipeline-mini .dim { color: var(--sub); }
+  .pipeline-mini .arrow { color: var(--sub); }
+  table { border-collapse: collapse; width: 100%; margin: 0.9rem 0; font-size: 0.92rem; }
+  th, td { border: 1px solid var(--line); padding: 0.45rem 0.65rem; text-align: left; }
+  th { background: var(--code-bg); }
+  td code, th code { font-size: 0.85em; }
+  .trace {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    overflow-x: auto;
+  }
+  .trace .step { color: var(--sub); }
+  details {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    margin: 0.7rem 0;
+  }
+  details summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; }
+  details[open] summary { margin-bottom: 0.5rem; }
+  .checklist { list-style: none; padding: 0; margin: 1rem 0; }
+  .checklist li {
+    padding: 0.5rem 0.7rem 0.5rem 2.1rem;
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.95rem;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li::before {
+    content: "";
+    position: absolute;
+    left: 0.4rem;
+    top: 0.65rem;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--sub);
+    border-radius: 4px;
+  }
+  .quiz {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.1rem 1.2rem 1.3rem;
+    margin: 1.4rem 0;
+  }
+  .quiz .q-title { font-weight: 600; margin-bottom: 0.7rem; }
+  .quiz .options { display: flex; flex-direction: column; gap: 0.5rem; }
+  .quiz .option {
+    text-align: left;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.92rem;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--ink);
+  }
+  .quiz .option:hover:not(:disabled) { border-color: var(--accent); }
+  .quiz .option:disabled { cursor: default; }
+  .quiz .option.correct { background: var(--good-bg); border-color: var(--good); }
+  .quiz .option.incorrect { background: var(--bad-bg); border-color: var(--bad); }
+  .quiz .explain {
+    display: none;
+    margin-top: 0.8rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 8px;
+    background: var(--code-bg);
+    font-size: 0.9rem;
+  }
+  .quiz .explain.show { display: block; }
+  .quiz .explain .verdict { font-weight: 700; }
+  .quiz .explain .verdict.good-text { color: var(--good); }
+  .quiz .explain .verdict.bad-text { color: var(--bad); }
+  .ask-teacher {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-line);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.92rem;
+    margin: 1.4rem 0;
+  }
+  .cmd {
+    background: #1b1d1f;
+    color: #eee;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+  }
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.3rem;
+    border-top: 1px solid var(--line);
+    color: var(--sub);
+    font-size: 0.85rem;
+  }
+  a { color: var(--accent-ink); }
+</style>
+</head>
+<body>
+
+<div class="eyebrow">Lesson 0003 · Milestone A — Tokenizing &amp; Rust Foundations</div>
+<h1>Splitting Glued Operators</h1>
+<p class="tagline">Finally fixing <code>"5+3"</code> — flagged by your own tests twice now.</p>
+
+<div class="recap">
+  <strong>Where you left off:</strong> <code>Token&lt;'a&gt;</code> has
+  <code>Number</code>, <code>Op</code>, and <code>Word(&amp;'a str)</code>.
+  Lesson 0001's quiz predicted <code>tokenize("5+3")</code> would fail to
+  split; your own <code>no_white_space</code> test proved it. Time to fix it
+  for real.
+</div>
+
+<div class="callout">
+  <strong>Why this matters:</strong> <code>split_whitespace()</code> only
+  knows about spaces. It has no idea that <code>+</code> separates two
+  numbers. Right now <code>"5+3"</code> is one whitespace-piece, so
+  <code>classify</code> sees the literal text <code>"5+3"</code> — not a
+  number, not a bare operator, so it becomes <code>Word("5+3")</code>. Real
+  people write arithmetic without spaces constantly. This lesson adds a
+  step <em>between</em> whitespace-splitting and classifying: pull operator
+  characters apart from the digits they're glued to.
+</div>
+
+<div class="pipeline-mini">
+  <span class="here">tokenize</span>
+  <span class="arrow">→</span>
+  <span class="dim">embed</span>
+  <span class="arrow">→</span>
+  <span class="dim">attend</span>
+  <span class="arrow">→</span>
+  <span class="dim">decode</span>
+  <span class="arrow">→</span>
+  <span class="dim">Answer</span>
+</div>
+
+<h2>1. The plan: split, then classify</h2>
+<p>
+  You'll insert a new function, <code>split_ops</code>, between
+  whitespace-splitting and <code>classify</code>:
+</p>
+<pre><code>"5+3"  --split_whitespace-->  "5+3"  --split_ops-->  "5", "+", "3"  --classify each-->  Number(5.0), Op(Add), Number(3.0)</code></pre>
+<p>
+  <code>split_ops</code> takes one whitespace-piece and further cuts it at
+  every <code>+ - * /</code> character, returning each fragment
+  <em>and</em> each operator as its own borrowed slice —
+  <code>Vec&lt;&amp;str&gt;</code>. No copying: every returned slice still
+  points into the original input, same borrowing idea as Lesson 0002.
+</p>
+
+<h2>2. A guard you need first: don't touch words without digits</h2>
+<p>
+  If you split on <code>+ - * /</code> unconditionally, you'd wreck
+  ordinary hyphenated words: <code>"well-known"</code> would become
+  <code>"well"</code>, <code>"-"</code>, <code>"known"</code> — three
+  tokens with a completely different meaning (a word became "subtract
+  known from well"!). The fix: only attempt splitting a piece if it
+  contains at least one ASCII digit somewhere. A piece with no digits at
+  all is passed through untouched.
+</p>
+<pre><code>fn split_ops(raw: &str) -> Vec&lt;&str&gt; {
+    if !raw.bytes().any(|b| b.is_ascii_digit()) {
+        return vec![raw];
+    }
+    // ... splitting logic below only runs past this point
+}</code></pre>
+<p>
+  <code>raw.bytes()</code> gives you each byte of the string;
+  <code>.any(...)</code> is a short-circuiting check — true the moment one
+  byte satisfies the closure. <code>b.is_ascii_digit()</code> checks
+  <code>b'0'..=b'9'</code>. This whole line reads as: "does this piece
+  contain a digit anywhere?"
+</p>
+
+<h2>3. Walking the string and cutting at each operator</h2>
+<p>
+  The core idea: track a <code>start</code> index, and every time you hit
+  an operator character, push everything since <code>start</code> as one
+  slice, then push the operator itself as its own one-character slice, then
+  move <code>start</code> past it.
+</p>
+<p>
+  You'll iterate with
+  <a href="https://doc.rust-lang.org/std/primitive.str.html#method.char_indices"><code>str::char_indices()</code></a>,
+  which yields <code>(byte_index, char)</code> pairs — the byte index
+  matters because that's what you need to slice the original
+  <code>&str</code> correctly. Trace it by hand for <code>"9-3-1"</code>:
+</p>
+<div class="trace">
+<span class="step">i=0 c='9'</span>  not an operator, keep scanning
+<span class="step">i=1 c='-'</span>  operator! push raw[0..1] = "9", push raw[1..2] = "-", start = 2
+<span class="step">i=2 c='3'</span>  not an operator, keep scanning
+<span class="step">i=3 c='-'</span>  operator! push raw[2..3] = "3", push raw[3..4] = "-", start = 4
+<span class="step">i=4 c='1'</span>  not an operator, keep scanning
+<span class="step">(loop ends)</span>  start(4) &lt; len(5), so push raw[4..5] = "1"
+
+result: ["9", "-", "3", "-", "1"]
+</div>
+
+<h2>4. Your task</h2>
+<p>
+  Write <code>split_ops</code> and wire it into <code>tokenize</code>,
+  between the whitespace loop and <code>classify</code>.
+</p>
+
+<h3>Spec</h3>
+<table>
+  <tr><th>Input</th><th>Expected tokens</th></tr>
+  <tr><td><code>"3+4"</code></td><td><code>[Number(3.0), Op(Add), Number(4.0)]</code></td></tr>
+  <tr><td><code>"9-3-1"</code></td><td><code>[Number(9.0), Op(Sub), Number(3.0), Op(Sub), Number(1.0)]</code></td></tr>
+  <tr><td><code>"well-known"</code></td><td><code>[Word("well-known")]</code> — no digit, so not split</td></tr>
+</table>
+
+<h3>Skeleton</h3>
+<pre><code>const OP_SPLIT_CHARS: &[char] = &['+', '-', '*', '/'];
+
+pub fn tokenize&lt;'a&gt;(input: &'a str) -> Vec&lt;Token&lt;'a&gt;&gt; {
+    let mut out = Vec::new();
+    for raw in input.split_whitespace() {
+        // TODO: instead of calling classify(raw) directly, call
+        //       split_ops(raw) and classify EACH piece it returns.
+    }
+    out
+}
+
+fn split_ops(raw: &str) -> Vec&lt;&str&gt; {
+    if !raw.bytes().any(|b| b.is_ascii_digit()) {
+        return vec![raw];
+    }
+    let mut pieces = Vec::new();
+    let mut start = 0;
+    for (i, c) in raw.char_indices() {
+        if OP_SPLIT_CHARS.contains(&c) {
+            // TODO: if there's unpushed text before this operator
+            //       (i > start), push raw[start..i].
+            // TODO: push the operator itself as its own slice:
+            //       raw[i..i + c.len_utf8()].
+            // TODO: move start past the operator.
+        }
+    }
+    // TODO: if there's a trailing piece after the last operator
+    //       (start < raw.len()), push it.
+    // TODO: if pieces ended up empty (no operator found at all),
+    //       return vec![raw] instead of an empty Vec.
+    pieces
+}</code></pre>
+
+<details>
+  <summary>Hint 1 — why <code>c.len_utf8()</code> instead of just <code>1</code></summary>
+  <p>
+    Every character in <code>OP_SPLIT_CHARS</code> here (<code>+ - * /</code>)
+    happens to be one byte in UTF-8, so <code>i + 1</code> would also work
+    today. <code>c.len_utf8()</code> is the habit worth building anyway: it
+    asks the character itself how many bytes it occupies, so the code stays
+    correct if you ever add a multi-byte operator character later (LatCal's
+    real tokenizer eventually adds <code>×</code> and <code>÷</code>, which
+    are <em>not</em> one byte each). Slicing a <code>&str</code> at the
+    wrong byte offset — one that lands in the middle of a multi-byte
+    character — is a runtime panic in Rust, not a silent bug. Building the
+    correct habit now costs nothing.
+  </p>
+</details>
+
+<details>
+  <summary>Hint 2 — the full loop body</summary>
+  <pre><code>for (i, c) in raw.char_indices() {
+    if OP_SPLIT_CHARS.contains(&c) {
+        if i > start {
+            pieces.push(&raw[start..i]);
+        }
+        pieces.push(&raw[i..i + c.len_utf8()]);
+        start = i + c.len_utf8();
+    }
+}
+if start < raw.len() {
+    pieces.push(&raw[start..]);
+}
+if pieces.is_empty() { vec![raw] } else { pieces }</code></pre>
+</details>
+
+<details>
+  <summary>Hint 3 — wiring it into <code>tokenize</code></summary>
+  <pre><code>for raw in input.split_whitespace() {
+    for piece in split_ops(raw) {
+        if let Some(tok) = classify(piece) {
+            out.push(tok);
+        }
+    }
+}</code></pre>
+</details>
+
+<div class="gotcha">
+  <strong>Gotcha worth testing on purpose:</strong> what does
+  <code>tokenize("-3")</code> produce? Walk it by hand before running it:
+  <code>"-3"</code> contains a digit, so splitting proceeds; <code>i=0</code>
+  is immediately <code>'-'</code>, so <code>i &gt; start</code> is false
+  (nothing to push before it) — you get <code>["-", "3"]</code>, which
+  classifies as <code>[Op(Sub), Number(3.0)]</code>. <strong>Not</strong>
+  <code>Number(-3.0)</code>. The tokenizer is not deciding whether that
+  <code>-</code> means "subtract" or "negate" — it's just reporting what it
+  sees. That decision gets made later (Milestone C's <code>expr.rs</code>
+  grammar handles unary minus explicitly). Add this as a test — it should
+  pass, and it's teaching you something true about where responsibility
+  lives in this pipeline, not a bug to fix.
+</div>
+
+<h3>Definition of done</h3>
+<ul class="checklist">
+  <li><code>OP_SPLIT_CHARS</code> const and <code>split_ops</code> are implemented.</li>
+  <li><code>tokenize</code> calls <code>split_ops</code> on each whitespace-piece before classifying.</li>
+  <li>Tests cover: a glued operator (<code>"3+4"</code> or similar), a hyphenated word with no digit staying whole, and the <code>"-3"</code> gotcha.</li>
+  <li><code>cargo test</code> is green.</li>
+</ul>
+<div class="cmd">cargo test</div>
+
+<div class="ask-teacher">
+  <strong>If you get a panic instead of a compile error</strong> (e.g.
+  "byte index N is not a char boundary"), that's almost always a slicing
+  bug — you sliced <code>&raw[a..b]</code> at a byte offset that lands
+  inside a multi-byte character instead of between two characters. Since
+  this lesson's operators are all one-byte ASCII, you shouldn't hit this —
+  but if you do, paste the panic message to your teacher.
+</div>
+
+<h2>5. Check your understanding</h2>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q1. Why does <code>split_ops</code> check for a digit before splitting, instead of just splitting every piece on <code>+ - * /</code>?</div>
+  <div class="options">
+    <button class="option" data-correct="false">Checking for a digit first is faster than splitting directly</button>
+    <button class="option" data-correct="true">Without the guard, an ordinary word like "well-known" would be torn into three wrong tokens (Word, Op, Word) instead of staying one Word</button>
+    <button class="option" data-correct="false">Rust requires you to check for digits before using char_indices()</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>The digit guard is a cheap, effective heuristic: arithmetic pieces
+    have digits, ordinary words usually don't. It's not perfect — a word
+    like "covid-19" would still get split — but it correctly protects the
+    overwhelmingly common case without needing a dictionary of "known
+    words."</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q2. What does <code>tokenize("-3")</code> actually produce, and why?</div>
+  <div class="options">
+    <button class="option" data-correct="false">[Number(-3.0)] — the tokenizer recognizes negative numbers</button>
+    <button class="option" data-correct="true">[Op(Sub), Number(3.0)] — the tokenizer just reports the '-' character it saw; deciding subtraction-vs-negation is a later stage's job</button>
+    <button class="option" data-correct="false">[Word("-3")] — a single "-" glued to a digit isn't split</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>This is intentional, and it's the same "each stage does one job"
+    principle from the pipeline map: the tokenizer's job is purely lexical
+    classification. Whether a lone leading <code>-</code> means "negate the
+    next number" or "subtract from an implicit zero" is a grammar/semantics
+    question, answered by a later stage — not here.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q3. Why use <code>c.len_utf8()</code> when slicing, rather than always advancing by exactly 1 byte?</div>
+  <div class="options">
+    <button class="option" data-correct="false">len_utf8() is required syntax — Rust won't compile &str slicing without it</button>
+    <button class="option" data-correct="true">Not every character is one byte in UTF-8 — slicing by a fixed 1 would break (or panic) on multi-byte characters, even if today's operator set happens to all be one byte</button>
+    <button class="option" data-correct="false">It makes the function run faster</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p><code>+ - * /</code> are all one byte, so literally today, "advance
+    by 1" would work identically. The value of <code>len_utf8()</code> is
+    that the code stays correct by construction if the operator set ever
+    grows to include a multi-byte character — no silent off-by-one landing
+    inside a character and panicking.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q4. What does the final <code>if pieces.is_empty() { vec![raw] } else { pieces }</code> line protect against?</div>
+  <div class="options">
+    <button class="option" data-correct="true">A piece that has a digit but no operator at all (e.g. "42") would otherwise return an empty Vec, silently dropping the number</button>
+    <button class="option" data-correct="false">It prevents the function from ever returning more than 3 pieces</button>
+    <button class="option" data-correct="false">It's a defensive check that never actually triggers</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>Walk <code>"42"</code> through the loop: it has a digit, so the guard
+    doesn't early-return. The loop finds no operator characters at all, so
+    <code>pieces</code> stays empty and <code>start</code> never advances.
+    Without this final check, you'd return an empty <code>Vec</code> for a
+    perfectly ordinary bare number — silently losing it. This line catches
+    exactly that case.</p>
+  </div>
+</div>
+
+<h2>What's next</h2>
+<p>
+  <strong>Lesson 0004</strong> starts on real vocabulary: currency tokens
+  (<code>$20</code> and <code>20$</code>, either side). It introduces a new
+  small enum (<code>Currency</code>) and a "check first char, then check
+  last char" pattern using <code>Option</code> chaining — the same shape
+  you'll reuse for percent and count-unit tokens right after.
+</p>
+
+<footer>
+  Reference docs: <code>../reference/latcal-pipeline-map.html</code> ·
+  <code>../reference/rust-syntax-cheatsheet.html</code><br>
+  Source of truth: <a href="https://github.com/lidm0707/latent-calculator/blob/main/src/tokenizer.rs">github.com/lidm0707/latent-calculator — src/tokenizer.rs</a>
+</footer>
+
+<script>
+document.querySelectorAll('[data-quiz]').forEach(function (quiz) {
+  var options = quiz.querySelectorAll('.option');
+  var explain = quiz.querySelector('.explain');
+  var verdict = quiz.querySelector('.verdict');
+  options.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var isCorrect = btn.getAttribute('data-correct') === 'true';
+      options.forEach(function (b) { b.disabled = true; });
+      btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+      if (!isCorrect) {
+        options.forEach(function (b) {
+          if (b.getAttribute('data-correct') === 'true') b.classList.add('correct');
+        });
+      }
+      verdict.textContent = isCorrect ? 'Correct.' : 'Not quite.';
+      verdict.className = 'verdict ' + (isCorrect ? 'good-text' : 'bad-text');
+      explain.classList.add('show');
+    });
+  });
+});
+</script>
+
+</body>
+</html>

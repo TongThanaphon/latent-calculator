@@ -1,0 +1,85 @@
+# Notes — working scratchpad
+
+## User preferences
+- Codes it themselves. Lessons must give spec + skeleton + checklist + quiz —
+  never a finished, paste-in solution.
+- Learning Rust "as I go" — explain new syntax/idioms the moment they appear
+  (don't assume fluency, don't front-load a Rust course either).
+- Wants the *full* reference-repo scope eventually (including `expr.rs`'s
+  recursive-descent evaluator and `latex.rs`'s preprocessor), but explicitly
+  said: "you can plan new sequence as you think it will best for me to
+  learn" — i.e. ignore the repo's own `.plans/00`-`08` chronological order
+  and sequence for pedagogy instead.
+- Local crate already scaffolded by the user: `Cargo.toml` (edition 2024,
+  zero deps, package name `latent-calculator`), empty `src/lib.rs` (declares
+  `pub mod tokenizer; pub mod transformer;`), empty `src/main.rs` (hello
+  world), empty `src/tokenizer.rs`, empty `src/transformer.rs`. Note: no
+  `expr.rs`/`latex.rs` stubbed yet and `lib.rs` doesn't declare them —
+  matches the "core engine first" milestone ordering below. Add those
+  modules only when we reach Milestone C.
+
+## Planned lesson roadmap (living document — update as sessions progress)
+
+### Milestone A — Tokenizing & Rust foundations
+1. **[DONE — 0001]** What is a token? Build a minimal `Number`/`Op`
+   tokenizer, no lifetimes yet (`enum`, `match`, `Vec`, `Option`, `parse`).
+2. **[DONE — 0002]** Borrowing & lifetimes: add `Word(&'a str)` — why Rust
+   forces `Token<'a>` the moment a variant borrows from the input.
+3. **[DONE — 0003]** Splitting glued operators (`"5+3"` → 3 tokens):
+   `split_ops`, the digit guard, `char_indices()`/`len_utf8()` slicing,
+   fully-elided lifetimes. Resolves the gap flagged by lessons 1 & 2's own
+   tests. Note: split into its own lesson rather than bundled with
+   vocabulary (see below) — one thing per lesson.
+4. Currency tokens (`$20` / `20$`, either side) — new `Currency` +
+   `CurrencySide` enums, "check first char, then last char" `Option`-chain
+   pattern.
+5. Percent tokens (`20%`, `"20 percent"`, `"20pct"`) — same suffix-check
+   pattern reused, reinforcing rather than introducing.
+6. Count-units & quantities (`3 times`, `3x`) — const vocab array
+   (`is_count_unit`), lookahead at the next token during the `tokenize` loop.
+7. Number words (`"three"` → `3.0`) — const `(&str, f64)` lookup table,
+   linear search helper.
+
+(Steps 4-7 were bundled as one roadmap item before Lesson 0003 was built;
+splitting them out matches the "one thing per lesson" rule better — they're
+all small, similar-shaped exercises, good for a fast cadence.)
+
+### Milestone B — The Latent Engine (the actual neuro-symbolic core)
+4. `embed()`: slot-filling a `State` struct from tokens — symbolic
+   "embedding" (gather structured slots) vs. what an ML embedding is
+   (learned dense vector) — same word, different concept, on purpose.
+5. Vectors, dot products, and argmax from first principles — no ML, no
+   Rust-heavy content, pure math/CS on-ramp (needed before lesson 6).
+6. Real ML attention (Illustrated Transformer: Q/K/V, softmax) vs. LatCal's
+   hand-set **linear** attention (`Feature` enum → `φ ∈ R^18`, `OpClass` →
+   hand-set `WEIGHTS` row, `score = w·φ`) — build `features()`.
+7. `attend()`: candidate generation (the `try_*` functions each returning
+   `Option<Latent>` = an attention mask) + argmax selection over scored
+   candidates.
+8. `decode()`: symbolic arithmetic on the `Latent` enum + `Answer`
+   formatting (`fmt_num`, currency/unit rendering).
+9. The plausibility gate (`has_anchor` / `has_noise`) — "reject, don't
+   guess" as an explicit design principle, and why it has to run *before*
+   attention, not after.
+
+### Milestone C — Extending the calculator (repo-plan-order case studies, later)
+10. Vocabulary growth as a read-and-extend exercise: reference repo
+    `.plans/01-percent-on-bare-numbers.md` and `.plans/02-retain-noun.md`.
+11. Recursive-descent parsing from scratch (new `expr.rs`): precedence
+    climbing, parentheses, unary minus, self-gating lexer.
+12. Extending the grammar: power (`^`, right-assoc), implicit
+    multiplication, more functions — reference `.plans/07-more-operators.md`.
+13. LaTeX preprocessing (new `latex.rs`): the string-rewriting-preprocessor
+    pattern, and why it's a *preprocessor* rather than baked into the
+    tokenizer.
+14. Capstone: numeric limit by closed-form substitution — reference
+    `.plans/08-numerical-limit.md`. Ties `expr.rs` and `transformer.rs`
+    together; good "final exam" for the whole mission.
+
+## Open threads for future sessions
+- Consider building `teach/reference/glossary.html` once a handful of terms
+  have actually been *used correctly* by the user (see learning-record
+  rules) — don't front-load it.
+- The "why neuro-symbolic" framing question (see RESOURCES.md Gaps) is
+  worth a dedicated aside once Milestone B is complete and the label can be
+  evaluated against real literature, not just the repo's README.
