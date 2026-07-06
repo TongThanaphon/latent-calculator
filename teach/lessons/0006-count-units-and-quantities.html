@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lesson 0006 — Count-Units and Quantities</title>
+<style>
+  :root {
+    --ink: #1b1d1f;
+    --sub: #5b6167;
+    --line: #e3e6e9;
+    --accent: #e8590c;
+    --accent-ink: #b5410a;
+    --accent-bg: #fdf1e8;
+    --code-bg: #f4f4f5;
+    --good: #157a3d;
+    --good-bg: #eafaf0;
+    --bad: #b3261e;
+    --bad-bg: #fdecea;
+    --warn-bg: #fff8ec;
+    --warn-line: #f0dcae;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+    line-height: 1.6;
+    font-size: 16.5px;
+  }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.78rem;
+    color: var(--accent-ink);
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  h1 { font-size: 1.9rem; margin: 0 0 0.3rem; }
+  .tagline { color: var(--sub); font-size: 1.02rem; margin-top: 0; }
+  h2 {
+    font-size: 1.25rem;
+    margin-top: 2.6rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 2px solid var(--line);
+  }
+  h3 { font-size: 1.05rem; margin-top: 1.6rem; }
+  p { margin: 0.7rem 0; }
+  code {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    background: var(--code-bg);
+    padding: 0.1em 0.4em;
+    border-radius: 4px;
+    font-size: 0.88em;
+  }
+  pre {
+    background: var(--code-bg);
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    font-size: 0.87rem;
+    line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .callout {
+    background: var(--accent-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .callout strong { color: var(--accent-ink); }
+  .recap {
+    background: var(--good-bg);
+    border-left: 4px solid var(--good);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .gotcha {
+    background: var(--warn-bg);
+    border-left: 4px solid #c98a1f;
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .pipeline-mini {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+    margin: 1rem 0;
+  }
+  .pipeline-mini .here { background: var(--accent); color: #fff; padding: 0.15rem 0.5rem; border-radius: 6px; font-weight: 600; }
+  .pipeline-mini .dim { color: var(--sub); }
+  .pipeline-mini .arrow { color: var(--sub); }
+  table { border-collapse: collapse; width: 100%; margin: 0.9rem 0; font-size: 0.92rem; }
+  th, td { border: 1px solid var(--line); padding: 0.45rem 0.65rem; text-align: left; }
+  th { background: var(--code-bg); }
+  td code, th code { font-size: 0.85em; }
+  .trace {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    overflow-x: auto;
+  }
+  details {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    margin: 0.7rem 0;
+  }
+  details summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; }
+  details[open] summary { margin-bottom: 0.5rem; }
+  .checklist { list-style: none; padding: 0; margin: 1rem 0; }
+  .checklist li {
+    padding: 0.5rem 0.7rem 0.5rem 2.1rem;
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.95rem;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li::before {
+    content: "";
+    position: absolute;
+    left: 0.4rem;
+    top: 0.65rem;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--sub);
+    border-radius: 4px;
+  }
+  .quiz {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.1rem 1.2rem 1.3rem;
+    margin: 1.4rem 0;
+  }
+  .quiz .q-title { font-weight: 600; margin-bottom: 0.7rem; }
+  .quiz .options { display: flex; flex-direction: column; gap: 0.5rem; }
+  .quiz .option {
+    text-align: left;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.92rem;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--ink);
+  }
+  .quiz .option:hover:not(:disabled) { border-color: var(--accent); }
+  .quiz .option:disabled { cursor: default; }
+  .quiz .option.correct { background: var(--good-bg); border-color: var(--good); }
+  .quiz .option.incorrect { background: var(--bad-bg); border-color: var(--bad); }
+  .quiz .explain {
+    display: none;
+    margin-top: 0.8rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 8px;
+    background: var(--code-bg);
+    font-size: 0.9rem;
+  }
+  .quiz .explain.show { display: block; }
+  .quiz .explain .verdict { font-weight: 700; }
+  .quiz .explain .verdict.good-text { color: var(--good); }
+  .quiz .explain .verdict.bad-text { color: var(--bad); }
+  .ask-teacher {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-line);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.92rem;
+    margin: 1.4rem 0;
+  }
+  .cmd {
+    background: #1b1d1f;
+    color: #eee;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+  }
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.3rem;
+    border-top: 1px solid var(--line);
+    color: var(--sub);
+    font-size: 0.85rem;
+  }
+  a { color: var(--accent-ink); }
+</style>
+</head>
+<body>
+
+<div class="eyebrow">Lesson 0006 · Milestone A — Tokenizing &amp; Rust Foundations</div>
+<h1>Count-Units and Quantities</h1>
+<p class="tagline"><code>3x</code>, <code>3 times</code>, and one more round of "the tokenizer doesn't decide that."</p>
+
+<div class="recap">
+  <strong>Where you left off:</strong> percent tokens are done, and you
+  correctly kept the empty-remainder filter as a deliberate stylistic
+  choice after checking (and confirming) it wasn't functionally necessary.
+  Good instinct — that's exactly the kind of check worth making before
+  trusting a pattern just because it's there.
+</div>
+
+<div class="callout">
+  <strong>Why this matters:</strong> LatCal's spec table has
+  <code>"3 time each item 20$ total"</code> → <code>total is 60$</code>.
+  Somewhere, "3" has to be recognized as a <em>quantity</em> (a count, not
+  a value to add/subtract) rather than a plain number. This lesson adds
+  that — glued forms like <code>3x</code> or <code>3copies</code> become a
+  distinct <code>Quantity</code> token right at the tokenizer level.
+</div>
+
+<div class="pipeline-mini">
+  <span class="here">tokenize</span>
+  <span class="arrow">→</span>
+  <span class="dim">embed</span>
+  <span class="arrow">→</span>
+  <span class="dim">attend</span>
+  <span class="arrow">→</span>
+  <span class="dim">decode</span>
+  <span class="arrow">→</span>
+  <span class="dim">Answer</span>
+</div>
+
+<h2>1. Two new, simple variants</h2>
+<pre><code>Quantity(f64),  // "3x", "3copies" — a count, tagged as such right away
+Times,          // the bare word "times" / "time" / "x" on its own</code></pre>
+<p>
+  <code>Times</code> carries no data — it's a pure marker, same shape as
+  your very first <code>Op(ArithOp)</code> payload-carrying variant, except
+  simpler still (no payload at all, like <code>Op</code>'s enum values
+  themselves). You've built variants like this before; nothing new in the
+  shape.
+</p>
+
+<h2>2. A different kind of split: unknown-length numeric prefix</h2>
+<p>
+  Lesson 0005's <code>strip_suffix</code> worked because you knew the exact
+  suffix string (<code>"percent"</code>, <code>"pct"</code>) ahead of time.
+  Here, the suffix is a whole word from a vocabulary list, but the
+  <em>prefix</em> — the number — has no fixed length: <code>3x</code>,
+  <code>30x</code>, <code>3.5x</code> all need to split at a different
+  point. So instead of stripping a known suffix, you scan forward from the
+  start counting digits (and the decimal point):
+</p>
+<pre><code>fn split_num_rest(s: &str) -> Option&lt;(&str, &str)&gt; {
+    let bytes = s.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() && (bytes[i].is_ascii_digit() || bytes[i] == b'.') {
+        i += 1;
+    }
+    if i == 0 {
+        return None;  // no leading digit at all
+    }
+    Some((&s[..i], &s[i..]))
+}</code></pre>
+<p>
+  Trace <code>"3.5x"</code>: <code>i</code> advances past <code>'3'</code>,
+  <code>'.'</code>, <code>'5'</code> (all match the digit-or-dot condition),
+  stops at <code>'x'</code>. Result: <code>("3.5", "x")</code>. This is the
+  same "scan forward, stop at a byte offset" shape as Lesson 0003's
+  <code>split_ops</code> — same technique, different stopping condition
+  (there: hit an operator; here: leave the digit run).
+</p>
+
+<h2>3. The vocabulary check, and a new macro: <code>matches!</code></h2>
+<p>
+  <code>is_count_unit</code> needs to check a piece against 11 possible
+  words. Writing that as one long <code>||</code> chain of
+  <code>eq_ignore_ascii_case</code> calls would work, but there's a cleaner
+  tool once you're checking one value against many literal alternatives:
+  the <a href="https://doc.rust-lang.org/std/macro.matches.html"><code>matches!</code></a>
+  macro. It expands a pattern check into a boolean — exactly
+  <code>match x { pattern => true, _ => false }</code>, written inline:
+</p>
+<pre><code>fn is_count_unit(s: &str) -> bool {
+    matches!(
+        s.to_ascii_lowercase().as_str(),
+        "time" | "times" | "x" | "copy" | "copies" | "piece" | "pieces"
+            | "pcs" | "unit" | "units" | "qty"
+    )
+}</code></pre>
+<p>
+  Two things worth noticing:
+</p>
+<ul>
+  <li>
+    <code>s.to_ascii_lowercase()</code> allocates a new, owned
+    <code>String</code> with every character lowercased. <code>.as_str()</code>
+    borrows it back as a <code>&str</code> so it can be matched against
+    string-literal patterns. This is a different move from Lesson 0005's
+    <code>eq_ignore_ascii_case</code> — that compares two strings
+    case-insensitively <em>without</em> allocating, which is fine for one
+    comparison. Here, checking against 11 alternatives at once, normalizing
+    the case <em>once</em> up front and matching a plain lowercase string is
+    simpler than calling <code>eq_ignore_ascii_case</code> eleven times.
+  </li>
+  <li>
+    The <code>|</code> between string literals inside <code>matches!</code>
+    means "or" at the pattern level — same <code>|</code> you'd use in a
+    regular <code>match</code> arm like <code>"a" | "b" => ...</code>.
+  </li>
+</ul>
+
+<h2>4. The gotcha, again: <code>"3 times"</code> stays two tokens</h2>
+<div class="gotcha">
+  This is the same principle as Lesson 0003's <code>"-3"</code> and Lesson
+  0005's <code>"20 percent"</code>, for the third time now — notice the
+  pattern. <code>tokenize("3 times")</code> is <strong>not</strong>
+  <code>[Quantity(3.0)]</code>. It's <code>[Number(3.0), Times]</code> — two
+  separate tokens, because <code>"3"</code> and <code>"times"</code> arrive
+  as two separate whitespace pieces, and <code>classify</code> never sees
+  more than one piece at a time. Worse (or better, depending on how you
+  look at it): <code>tokenize("3 times 4")</code> is
+  <code>[Number(3.0), Times, Number(4.0)]</code> — the tokenizer has no
+  opinion about whether this means "3, as a quantity" or "3 multiplied by
+  4." Both readings are plausible from context alone, and resolving that
+  ambiguity requires looking at what comes <em>after</em> the <code>Times</code>
+  token — exactly the cross-token reasoning that belongs to <code>embed</code>
+  (Milestone B), not here.
+</div>
+<p>
+  Only the <strong>glued</strong> form (<code>"3x"</code>, no space) is
+  unambiguous enough for the tokenizer to commit to a single
+  <code>Quantity</code> token on its own.
+</p>
+
+<h2>5. Your task</h2>
+<h3>Spec</h3>
+<table>
+  <tr><th>Input</th><th>Expected tokens</th></tr>
+  <tr><td><code>"3x"</code></td><td><code>[Quantity(3.0)]</code></td></tr>
+  <tr><td><code>"3copies"</code></td><td><code>[Quantity(3.0)]</code></td></tr>
+  <tr><td><code>"3 times"</code></td><td><code>[Number(3.0), Times]</code> — two tokens, not merged</td></tr>
+  <tr><td><code>"3 times 4"</code></td><td><code>[Number(3.0), Times, Number(4.0)]</code></td></tr>
+  <tr><td><code>"x"</code> (alone)</td><td><code>[Times]</code></td></tr>
+</table>
+
+<h3>Skeleton</h3>
+<pre><code>// TODO: add Quantity(f64) and Times to Token&lt;'a&gt;.
+
+fn is_count_unit(s: &str) -> bool {
+    // TODO: matches!(s.to_ascii_lowercase().as_str(), "time" | "times" | "x"
+    //       | "copy" | "copies" | "piece" | "pieces" | "pcs" | "unit"
+    //       | "units" | "qty")
+    todo!()
+}
+
+fn is_times_word(s: &str) -> bool {
+    // TODO: matches!(s.to_ascii_lowercase().as_str(), "time" | "times" | "x")
+    todo!()
+}
+
+fn split_num_rest(s: &str) -> Option&lt;(&str, &str)&gt; {
+    let bytes = s.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() && (bytes[i].is_ascii_digit() || bytes[i] == b'.') {
+        i += 1;
+    }
+    if i == 0 {
+        return None;
+    }
+    Some((&s[..i], &s[i..]))
+}
+
+fn quantity_token(s: &str) -> Option&lt;f64&gt; {
+    let (num, rest) = split_num_rest(s)?;
+    // TODO: if rest is empty, there's no unit suffix at all — None.
+    //       if is_count_unit(rest), parse_num(num) and return it.
+    //       otherwise None.
+    todo!()
+}
+
+fn classify(piece: &str) -> Option&lt;Token&lt;'_&gt;&gt; {
+    match piece {
+        "+" => return Some(Token::Op(ArithOp::Add)),
+        "-" => return Some(Token::Op(ArithOp::Sub)),
+        "*" => return Some(Token::Op(ArithOp::Mul)),
+        "/" => return Some(Token::Op(ArithOp::Div)),
+        _ => {}
+    }
+
+    if piece == "%" || piece.eq_ignore_ascii_case("percent") || piece.eq_ignore_ascii_case("pct") {
+        return Some(Token::Percent);
+    }
+
+    if let Some((value, cur, side)) = currency_token(piece) {
+        return Some(Token::Currency { value, cur, side });
+    }
+
+    if let Some(value) = percent_value_token(piece) {
+        return Some(Token::PercentValue(value));
+    }
+
+    // TODO: try quantity_token(piece) here — BEFORE the plain-number
+    //       check, so "3x" is caught as Quantity rather than falling
+    //       through and failing to parse as a plain number.
+
+    if let Some(n) = parse_num(piece) {
+        return Some(Token::Number(n));
+    }
+
+    // TODO: is_times_word(piece) check goes here, AFTER the number check —
+    //       by this point there's no leading digit at all, so this only
+    //       catches a bare word like "times"/"x" on its own.
+
+    Some(Token::Word(piece))
+}</code></pre>
+
+<details>
+  <summary>Hint 1 — <code>quantity_token</code>, filled in</summary>
+  <pre><code>fn quantity_token(s: &str) -> Option&lt;f64&gt; {
+    let (num, rest) = split_num_rest(s)?;
+    if rest.is_empty() {
+        return None;
+    }
+    if is_count_unit(rest) {
+        parse_num(num)
+    } else {
+        None
+    }
+}</code></pre>
+</details>
+
+<details>
+  <summary>Hint 2 — why quantity_token must run before the plain-number check</summary>
+  <p>
+    <code>"3x".parse::&lt;f64&gt;()</code> fails outright — <code>"3x"</code>
+    isn't a valid number at all. If <code>parse_num(piece)</code> ran
+    first, it would return <code>None</code> for <code>"3x"</code>, and
+    <code>quantity_token</code> would never even get a chance. Order
+    matters here for the same reason it did with currency and percent: try
+    the more specific match first.
+  </p>
+</details>
+
+<h3>Definition of done</h3>
+<ul class="checklist">
+  <li><code>Token</code> has <code>Quantity(f64)</code> and <code>Times</code>.</li>
+  <li><code>is_count_unit</code>, <code>is_times_word</code>, <code>split_num_rest</code>, and <code>quantity_token</code> are implemented.</li>
+  <li><code>classify</code> tries <code>quantity_token</code> before the plain-number check, and <code>is_times_word</code> after it.</li>
+  <li>Tests cover: a glued quantity (<code>"3x"</code> or similar), the two-token <code>"3 times"</code> case (and ideally <code>"3 times 4"</code>), and a bare <code>"x"</code> or <code>"times"</code>.</li>
+  <li><code>cargo test</code> is green.</li>
+</ul>
+<div class="cmd">cargo test</div>
+
+<div class="ask-teacher">
+  If <code>matches!</code> gives you a compile error about types not
+  matching, double check every arm is a <code>&str</code> literal (in
+  quotes) — mixing in a <code>char</code> literal (single quotes) is a
+  different pattern type and won't compile in the same macro call.
+</div>
+
+<h2>6. Check your understanding</h2>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q1. Why doesn't tokenize("3 times") produce a single Quantity(3.0) token?</div>
+  <div class="options">
+    <button class="option" data-correct="false">Because "times" is not in the is_count_unit list</button>
+    <button class="option" data-correct="true">"3" and "times" arrive as two separate whitespace pieces, and classify only ever looks at one piece at a time — it can't merge two pieces into one token</button>
+    <button class="option" data-correct="false">Because Quantity only accepts glued single-digit numbers</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>"times" IS in the vocabulary (via <code>is_times_word</code>) — the
+    limitation isn't vocabulary, it's architecture. <code>classify</code>
+    has no memory of what piece came before it, so it cannot merge
+    "3" and "times" into one token even though it recognizes both
+    individually.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q2. Why must quantity_token be tried before the plain parse_num check in classify?</div>
+  <div class="options">
+    <button class="option" data-correct="true">"3x" fails parse_num outright (it's not a valid number string), so if parse_num ran first and "won", quantity_token would never get a chance to recognize the glued form</button>
+    <button class="option" data-correct="false">Rust requires functions to be called in the order they're defined in the file</button>
+    <button class="option" data-correct="false">It doesn't matter — both orders behave identically</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>Order matters here for the same reason it mattered with currency and
+    percent tokens: more-specific checks need to run before more-general
+    ones that would otherwise reject the input outright (not "lose a tie" —
+    <code>parse_num("3x")</code> is simply <code>None</code>, so it isn't
+    competing for the same input, but skipping <code>quantity_token</code>
+    would mean "3x" falls all the way through to <code>Word("3x")</code>).</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q3. Why use to_ascii_lowercase() + matches! here, instead of the eq_ignore_ascii_case() from Lesson 0005?</div>
+  <div class="options">
+    <button class="option" data-correct="false">eq_ignore_ascii_case() doesn't work inside functions that return bool</button>
+    <button class="option" data-correct="true">Checking against 11 alternatives with repeated eq_ignore_ascii_case calls (11 || comparisons) is more verbose than normalizing case once and using matches! with pattern alternation</button>
+    <button class="option" data-correct="false">matches! is required whenever a function has more than 3 possible outcomes</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>Both approaches are correct engineering choices for different
+    situations: one comparison against one known string →
+    <code>eq_ignore_ascii_case</code> (no allocation, exactly what Lesson
+    0005 needed). One value against a longer list of alternatives →
+    normalize case once, then <code>matches!</code> with <code>|</code>
+    alternation reads far more clearly than a long <code>||</code> chain.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q4. What does tokenize("3 times 4") actually resolve to at this stage, and what's still unresolved?</div>
+  <div class="options">
+    <button class="option" data-correct="false">[Quantity(3.0), Number(4.0)] — the tokenizer merges "3 times" into a quantity, ignoring the trailing "4"</button>
+    <button class="option" data-correct="true">[Number(3.0), Times, Number(4.0)] — three independent tokens; whether this means "3 as a quantity, then a separate 4" or "3 multiplied by 4" is left entirely unresolved, for a later stage to decide</button>
+    <button class="option" data-correct="false">A compile error, since Times can't be followed by another Number</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>This is deliberate, not a gap to patch. The tokenizer's job ends at
+    "here are three tokens, in this order." Deciding what they mean
+    together — multiplication vs. two unrelated facts — needs to look at
+    more than one token at a time, which is precisely what
+    <code>embed</code> is for for (Milestone B).</p>
+  </div>
+</div>
+
+<h2>What's next</h2>
+<p>
+  <strong>Lesson 0007</strong> — number words (<code>"three"</code> →
+  <code>3.0</code>) — closes out Milestone A's tokenizer vocabulary work.
+  It's a small, fast lesson: a const lookup table and a linear search, no
+  new Rust concepts. After that, Milestone B begins: <code>embed</code>,
+  the first real step of the neuro-symbolic engine itself.
+</p>
+
+<footer>
+  Reference docs: <code>../reference/latcal-pipeline-map.html</code> ·
+  <code>../reference/rust-syntax-cheatsheet.html</code><br>
+  Source of truth: <a href="https://github.com/lidm0707/latent-calculator/blob/main/src/tokenizer.rs">github.com/lidm0707/latent-calculator — src/tokenizer.rs</a>
+</footer>
+
+<script>
+document.querySelectorAll('[data-quiz]').forEach(function (quiz) {
+  var options = quiz.querySelectorAll('.option');
+  var explain = quiz.querySelector('.explain');
+  var verdict = quiz.querySelector('.verdict');
+  options.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var isCorrect = btn.getAttribute('data-correct') === 'true';
+      options.forEach(function (b) { b.disabled = true; });
+      btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+      if (!isCorrect) {
+        options.forEach(function (b) {
+          if (b.getAttribute('data-correct') === 'true') b.classList.add('correct');
+        });
+      }
+      verdict.textContent = isCorrect ? 'Correct.' : 'Not quite.';
+      verdict.className = 'verdict ' + (isCorrect ? 'good-text' : 'bad-text');
+      explain.classList.add('show');
+    });
+  });
+});
+</script>
+
+</body>
+</html>

@@ -35,10 +35,18 @@
    struct-like enum variant with named fields, the `?` operator, shared
    `parse_num` helper with an `is_finite` guard (verified real bug:
    `"$inf"` silently parsed to `Currency{value: inf, ...}` without it).
-5. Percent tokens (`20%`, `"20 percent"`, `"20pct"`) — same suffix-check
-   pattern reused, reinforcing rather than introducing.
-6. Count-units & quantities (`3 times`, `3x`) — const vocab array
-   (`is_count_unit`), lookahead at the next token during the `tokenize` loop.
+5. **[DONE — 0005]** Percent tokens (`20%`, `"20pct"`, `"20 percent"`) —
+   `PercentValue(f64)` (glued) vs. `Percent` (bare marker) as two variants
+   on purpose, since combining "20" + "percent" across two tokens needs
+   `embed`'s cross-token view, not the tokenizer's. `strip_suffix` +
+   `Option::filter` reused from lesson 4.
+6. **[DONE — 0006]** Count-units & quantities (`3x` glued vs. `3 times`
+   detached) — `Quantity`/`Times` variants, `matches!` macro, manual
+   leading-digit-run scan (`split_num_rest`). Correction from original plan:
+   there's no lookahead inside `tokenize` itself in the real repo —
+   `"3 times 4"` stays three flat tokens; the multiply-vs-quantity call is
+   entirely `embed`'s job (Milestone B). Third instance of the same
+   "tokenizer defers the decision" gotcha (after `"-3"` and `"20 percent"`).
 7. Number words (`"three"` → `3.0`) — const `(&str, f64)` lookup table,
    linear search helper.
 

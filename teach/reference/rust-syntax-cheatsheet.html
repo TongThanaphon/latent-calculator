@@ -274,6 +274,57 @@ enum CurrencySide {
 Token::Currency { value, cur, side }</pre>
 </div>
 
+<h2>From Lesson 0005 — percent tokens</h2>
+
+<div class="entry">
+  <span class="term"><code>str::strip_suffix(pat)</code></span>
+  <span class="from"><a href="https://doc.rust-lang.org/std/primitive.str.html#method.strip_suffix">std docs</a></span>
+  <p>Returns <code>Some(remainder)</code> if the string ends with <code>pat</code> (a <code>char</code> or <code>&str</code>), else <code>None</code>. Cleaner than manual byte-offset slicing when the suffix is a known fixed string, not just "whatever character was last."</p>
+<pre>"20%".strip_suffix('%')      // Some("20")
+"20pct".strip_suffix("pct")  // Some("20")</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>str::eq_ignore_ascii_case(other)</code></span>
+  <span class="from">std docs</span>
+  <p>Case-insensitive equality without allocating a lowercased copy. Use for matching a fixed keyword regardless of how the user capitalized it.</p>
+<pre>piece.eq_ignore_ascii_case("percent")  // true for "Percent", "PERCENT", ...</pre>
+</div>
+
+<div class="entry">
+  <span class="term">chaining <code>strip_suffix</code> + <code>filter</code></span>
+  <span class="from">combines two entries above</span>
+  <p>Strip a known suffix, then reject the case where nothing was left before it — the suffix matched the <em>whole</em> string, which usually means "this is the bare marker, not a value attached to a number."</p>
+<pre>s.strip_suffix("percent").filter(|r| !r.is_empty())</pre>
+</div>
+
+<h2>From Lesson 0006 — count-units and quantities</h2>
+
+<div class="entry">
+  <span class="term"><code>matches!(value, pattern)</code></span>
+  <span class="from"><a href="https://doc.rust-lang.org/std/macro.matches.html">std docs</a></span>
+  <p>Expands to <code>match value { pattern => true, _ => false }</code> — a boolean check against one or more patterns. Cleaner than a long <code>||</code> chain once you're checking against many literal alternatives.</p>
+<pre>matches!(s, "time" | "times" | "x")  // true if s equals any of these</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>str::to_ascii_lowercase()</code></span>
+  <span class="from">std docs</span>
+  <p>Allocates a new, owned <code>String</code> with every ASCII letter lowercased. Worth the allocation when you need to compare one value against <em>many</em> alternatives — normalize case once, rather than calling <code>eq_ignore_ascii_case</code> per alternative.</p>
+<pre>s.to_ascii_lowercase().as_str()  // -&gt; &str, borrowed back from the new String</pre>
+</div>
+
+<div class="entry">
+  <span class="term">manual leading-prefix scan</span>
+  <span class="from">same shape as Lesson 0003's <code>split_ops</code></span>
+  <p>When the split point has no fixed suffix string to search for (e.g. a numeric prefix of unknown length), scan forward while a condition holds, then slice at the byte offset where it stopped.</p>
+<pre>let mut i = 0;
+while i < bytes.len() && (bytes[i].is_ascii_digit() || bytes[i] == b'.') {
+    i += 1;
+}
+// s[..i] is the prefix, s[i..] is the rest</pre>
+</div>
+
 <footer style="margin-top:3rem; color:var(--sub); font-size:0.82rem; border-top:1px solid var(--line); padding-top:1rem;">
   See also <code>../reference/latcal-pipeline-map.html</code> for the architecture this syntax is building toward.
 </footer>

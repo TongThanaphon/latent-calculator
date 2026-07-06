@@ -42,6 +42,8 @@ pub enum Token<'a> {
         cur: Currency,
         side: CurrencySide,
     },
+    PercentValue(f64),
+    Percent,
 }
 
 const OP_SPLIT_CHARS: &[char] = &['+', '-', '*', '/'];
@@ -100,11 +102,19 @@ fn classify(piece: &str) -> Option<Token<'_>> {
         _ => {}
     }
 
+    if piece == "%" || piece.eq_ignore_ascii_case("percent") || piece.eq_ignore_ascii_case("pct") {
+        return Some(Token::Percent);
+    }
+
     if let Some((value, cur, side)) = currency_token(piece) {
         return Some(Token::Currency { value, cur, side });
     }
 
-    if let Some(n) = piece.parse::<f64>().ok() {
+    if let Some(value) = percent_value_token(piece) {
+        return Some(Token::PercentValue(value));
+    }
+
+    if let Some(n) = parse_num(piece) {
         return Some(Token::Number(n));
     }
 
@@ -139,6 +149,22 @@ fn currency_token(s: &str) -> Option<(f64, Currency, CurrencySide)> {
         let v = parse_num(&s[..s.len() - last.len_utf8()])?;
 
         return Some((v, cur, CurrencySide::Suffix));
+    }
+
+    None
+}
+
+fn percent_value_token(s: &str) -> Option<f64> {
+    if let Some(rest) = s.strip_suffix('%') {
+        return parse_num(rest);
+    }
+
+    if let Some(rest) = s.strip_suffix("percent").filter(|r| !r.is_empty()) {
+        return parse_num(rest);
+    }
+
+    if let Some(rest) = s.strip_suffix("pct").filter(|r| !r.is_empty()) {
+        return parse_num(rest);
     }
 
     None
@@ -256,6 +282,22 @@ mod tests {
     #[test]
     fn inf_rejection() {
         assert_eq!(tokenize("$inf"), vec![Token::Word("$inf")])
+    }
+
+    #[test]
+    fn twenty_percent() {
+        assert_eq!(tokenize("20%"), vec![Token::PercentValue(20.0)]);
+        assert_eq!(tokenize("20pct"), vec![Token::PercentValue(20.0)]);
+        assert_eq!(
+            tokenize("20 percent"),
+            vec![Token::Number(20.0), Token::Percent]
+        );
+    }
+
+    #[test]
+    fn standalone_percent() {
+        assert_eq!(tokenize("%"), vec![Token::Percent]);
+        assert_eq!(tokenize("percent"), vec![Token::Percent]);
     }
 
     // #[test]
