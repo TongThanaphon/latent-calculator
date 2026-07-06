@@ -1,4 +1,30 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Currency {
+    Dollar,
+    Euro,
+    Pound,
+    Yen,
+}
+
+impl Currency {
+    pub fn symbol(self) -> &'static str {
+        match self {
+            Currency::Dollar => "$",
+            Currency::Euro => "€",
+            Currency::Pound => "£",
+            Currency::Yen => "¥",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CurrencySide {
+    #[default]
+    Suffix,
+    Prefix,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ArithOp {
     Add,
     Sub,
@@ -11,6 +37,11 @@ pub enum Token<'a> {
     Number(f64),
     Op(ArithOp),
     Word(&'a str),
+    Currency {
+        value: f64,
+        cur: Currency,
+        side: CurrencySide,
+    },
 }
 
 const OP_SPLIT_CHARS: &[char] = &['+', '-', '*', '/'];
@@ -69,11 +100,48 @@ fn classify(piece: &str) -> Option<Token<'_>> {
         _ => {}
     }
 
+    if let Some((value, cur, side)) = currency_token(piece) {
+        return Some(Token::Currency { value, cur, side });
+    }
+
     if let Some(n) = piece.parse::<f64>().ok() {
         return Some(Token::Number(n));
     }
 
     Some(Token::Word(piece))
+}
+
+fn parse_num(s: &str) -> Option<f64> {
+    s.parse::<f64>().ok().filter(|v| v.is_finite())
+}
+
+fn currency_of(c: char) -> Option<Currency> {
+    match c {
+        '$' => Some(Currency::Dollar),
+        '€' => Some(Currency::Euro),
+        '£' => Some(Currency::Pound),
+        '¥' => Some(Currency::Yen),
+        _ => None,
+    }
+}
+
+fn currency_token(s: &str) -> Option<(f64, Currency, CurrencySide)> {
+    let first = s.chars().next()?;
+    let last = s.chars().last()?;
+
+    if let Some(cur) = currency_of(first) {
+        let v = parse_num(&s[first.len_utf8()..])?;
+
+        return Some((v, cur, CurrencySide::Prefix));
+    }
+
+    if let Some(cur) = currency_of(last) {
+        let v = parse_num(&s[..s.len() - last.len_utf8()])?;
+
+        return Some((v, cur, CurrencySide::Suffix));
+    }
+
+    None
 }
 
 #[cfg(test)]
@@ -147,6 +215,47 @@ mod tests {
     #[test]
     fn hyphenated_word() {
         assert_eq!(tokenize("well-known"), vec![Token::Word("well-known")])
+    }
+
+    #[test]
+    fn currency_20_dollar_prefix() {
+        assert_eq!(
+            tokenize("$20"),
+            vec![Token::Currency {
+                value: 20.0,
+                cur: Currency::Dollar,
+                side: CurrencySide::Prefix
+            }]
+        )
+    }
+
+    #[test]
+    fn currency_20_dollar_suffix() {
+        assert_eq!(
+            tokenize("20$"),
+            vec![Token::Currency {
+                value: 20.0,
+                cur: Currency::Dollar,
+                side: CurrencySide::Suffix
+            }]
+        )
+    }
+
+    #[test]
+    fn currency_15_euro_prefix() {
+        assert_eq!(
+            tokenize("€15"),
+            vec![Token::Currency {
+                value: 15.0,
+                cur: Currency::Euro,
+                side: CurrencySide::Prefix
+            }]
+        )
+    }
+
+    #[test]
+    fn inf_rejection() {
+        assert_eq!(tokenize("$inf"), vec![Token::Word("$inf")])
     }
 
     // #[test]
