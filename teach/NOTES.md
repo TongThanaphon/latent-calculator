@@ -30,9 +30,11 @@
    fully-elided lifetimes. Resolves the gap flagged by lessons 1 & 2's own
    tests. Note: split into its own lesson rather than bundled with
    vocabulary (see below) — one thing per lesson.
-4. Currency tokens (`$20` / `20$`, either side) — new `Currency` +
-   `CurrencySide` enums, "check first char, then last char" `Option`-chain
-   pattern.
+4. **[DONE — 0004]** Currency tokens (`$20` / `20$`, either side) — new
+   `Currency` (+ `impl` block) and `CurrencySide` (+ `#[default]`) enums,
+   struct-like enum variant with named fields, the `?` operator, shared
+   `parse_num` helper with an `is_finite` guard (verified real bug:
+   `"$inf"` silently parsed to `Currency{value: inf, ...}` without it).
 5. Percent tokens (`20%`, `"20 percent"`, `"20pct"`) — same suffix-check
    pattern reused, reinforcing rather than introducing.
 6. Count-units & quantities (`3 times`, `3x`) — const vocab array

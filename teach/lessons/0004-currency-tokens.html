@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lesson 0004 — Currency Tokens</title>
+<style>
+  :root {
+    --ink: #1b1d1f;
+    --sub: #5b6167;
+    --line: #e3e6e9;
+    --accent: #0f9d78;
+    --accent-ink: #0b7a5d;
+    --accent-bg: #e9faf3;
+    --code-bg: #f4f4f5;
+    --good: #157a3d;
+    --good-bg: #eafaf0;
+    --bad: #b3261e;
+    --bad-bg: #fdecea;
+    --warn-bg: #fff8ec;
+    --warn-line: #f0dcae;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+    line-height: 1.6;
+    font-size: 16.5px;
+  }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.78rem;
+    color: var(--accent-ink);
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  h1 { font-size: 1.9rem; margin: 0 0 0.3rem; }
+  .tagline { color: var(--sub); font-size: 1.02rem; margin-top: 0; }
+  h2 {
+    font-size: 1.25rem;
+    margin-top: 2.6rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 2px solid var(--line);
+  }
+  h3 { font-size: 1.05rem; margin-top: 1.6rem; }
+  p { margin: 0.7rem 0; }
+  code {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    background: var(--code-bg);
+    padding: 0.1em 0.4em;
+    border-radius: 4px;
+    font-size: 0.88em;
+  }
+  pre {
+    background: var(--code-bg);
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    font-size: 0.87rem;
+    line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .callout {
+    background: var(--accent-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .callout strong { color: var(--accent-ink); }
+  .recap {
+    background: var(--good-bg);
+    border-left: 4px solid var(--good);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .gotcha {
+    background: var(--warn-bg);
+    border-left: 4px solid #c98a1f;
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .pipeline-mini {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+    margin: 1rem 0;
+  }
+  .pipeline-mini .here { background: var(--accent); color: #fff; padding: 0.15rem 0.5rem; border-radius: 6px; font-weight: 600; }
+  .pipeline-mini .dim { color: var(--sub); }
+  .pipeline-mini .arrow { color: var(--sub); }
+  table { border-collapse: collapse; width: 100%; margin: 0.9rem 0; font-size: 0.92rem; }
+  th, td { border: 1px solid var(--line); padding: 0.45rem 0.65rem; text-align: left; }
+  th { background: var(--code-bg); }
+  td code, th code { font-size: 0.85em; }
+  .trace {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    overflow-x: auto;
+  }
+  details {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    margin: 0.7rem 0;
+  }
+  details summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; }
+  details[open] summary { margin-bottom: 0.5rem; }
+  .checklist { list-style: none; padding: 0; margin: 1rem 0; }
+  .checklist li {
+    padding: 0.5rem 0.7rem 0.5rem 2.1rem;
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.95rem;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li::before {
+    content: "";
+    position: absolute;
+    left: 0.4rem;
+    top: 0.65rem;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--sub);
+    border-radius: 4px;
+  }
+  .quiz {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.1rem 1.2rem 1.3rem;
+    margin: 1.4rem 0;
+  }
+  .quiz .q-title { font-weight: 600; margin-bottom: 0.7rem; }
+  .quiz .options { display: flex; flex-direction: column; gap: 0.5rem; }
+  .quiz .option {
+    text-align: left;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.92rem;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--ink);
+  }
+  .quiz .option:hover:not(:disabled) { border-color: var(--accent); }
+  .quiz .option:disabled { cursor: default; }
+  .quiz .option.correct { background: var(--good-bg); border-color: var(--good); }
+  .quiz .option.incorrect { background: var(--bad-bg); border-color: var(--bad); }
+  .quiz .explain {
+    display: none;
+    margin-top: 0.8rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 8px;
+    background: var(--code-bg);
+    font-size: 0.9rem;
+  }
+  .quiz .explain.show { display: block; }
+  .quiz .explain .verdict { font-weight: 700; }
+  .quiz .explain .verdict.good-text { color: var(--good); }
+  .quiz .explain .verdict.bad-text { color: var(--bad); }
+  .ask-teacher {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-line);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.92rem;
+    margin: 1.4rem 0;
+  }
+  .cmd {
+    background: #1b1d1f;
+    color: #eee;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+  }
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.3rem;
+    border-top: 1px solid var(--line);
+    color: var(--sub);
+    font-size: 0.85rem;
+  }
+  a { color: var(--accent-ink); }
+</style>
+</head>
+<body>
+
+<div class="eyebrow">Lesson 0004 · Milestone A — Tokenizing &amp; Rust Foundations</div>
+<h1>Currency Tokens</h1>
+<p class="tagline"><code>$20</code> and <code>20$</code> — same value, either side, one new token shape.</p>
+
+<div class="recap">
+  <strong>Where you left off:</strong> <code>tokenize</code> correctly
+  handles numbers, operators (including glued ones like <code>"9-3-1"</code>),
+  and falls back to <code>Word</code> for anything else. You even found,
+  yourself, that the digit-guard doesn't protect <code>"covid-19"</code> —
+  good instinct to keep probing edges like that.
+</div>
+
+<div class="callout">
+  <strong>Why this matters:</strong> LatCal's whole premise is a natural
+  -language calculator that understands money: <code>"10$ discount 2%"</code>.
+  Right now <code>"$20"</code> and <code>"20$"</code> both become
+  <code>Word</code> — the digits are stuck to a currency symbol,
+  <code>parse::&lt;f64&gt;()</code> chokes on the symbol, and there's no
+  currency-aware fallback yet. This lesson adds one.
+</div>
+
+<div class="pipeline-mini">
+  <span class="here">tokenize</span>
+  <span class="arrow">→</span>
+  <span class="dim">embed</span>
+  <span class="arrow">→</span>
+  <span class="dim">attend</span>
+  <span class="arrow">→</span>
+  <span class="dim">decode</span>
+  <span class="arrow">→</span>
+  <span class="dim">Answer</span>
+</div>
+
+<h2>1. A token that carries three pieces of data — named fields</h2>
+<p>
+  Every variant you've built so far carries <em>one</em> value:
+  <code>Number(f64)</code>, <code>Op(ArithOp)</code>,
+  <code>Word(&amp;'a str)</code>. A currency token needs three: the numeric
+  amount, which currency, and which side the symbol was on
+  (<code>$20</code> vs. <code>20$</code>). You could shove that into a tuple
+  variant — <code>Currency(f64, Currency, CurrencySide)</code> — but then
+  every place that reads it has to remember the field order by position.
+  Rust enum variants can have <strong>named fields</strong> instead, exactly
+  like a small inline struct:
+</p>
+<pre><code>enum Token&lt;'a&gt; {
+    // ...existing variants...
+    Currency {
+        value: f64,
+        cur: Currency,
+        side: CurrencySide,
+    },
+}</code></pre>
+<p>
+  You construct and pattern-match it by name, not position:
+</p>
+<pre><code>Token::Currency { value: 20.0, cur: Currency::Dollar, side: CurrencySide::Prefix }</code></pre>
+
+<h2>2. Two new small enums: <code>Currency</code> and <code>CurrencySide</code></h2>
+<pre><code>#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Currency {
+    Dollar,
+    Euro,
+    Pound,
+    Yen,
+}
+
+impl Currency {
+    pub fn symbol(self) -> &'static str {
+        match self {
+            Currency::Dollar => "$",
+            Currency::Euro => "€",
+            Currency::Pound => "£",
+            Currency::Yen => "¥",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CurrencySide {
+    #[default]
+    Suffix,
+    Prefix,
+}</code></pre>
+<p>
+  Two new things here:
+</p>
+<ul>
+  <li>
+    <strong><code>impl Currency { ... }</code></strong> — enums can have
+    methods, exactly like structs. <code>Currency::Dollar.symbol()</code>
+    returns <code>"$"</code>. This is how you keep "which currency" and
+    "how do I print it" next to each other instead of scattering a second
+    match statement somewhere else.
+  </li>
+  <li>
+    <strong><code>#[derive(Default)]</code> + <code>#[default]</code> on a
+    variant</strong> — marks <code>Suffix</code> as the enum's default
+    value, so <code>CurrencySide::default()</code> gives you
+    <code>Suffix</code> without writing it out. You won't need this for the
+    task below, but it's the shape the reference repo uses (most currency
+    mentions are suffix-style, <code>"20$"</code>, so that's the sensible
+    default).
+  </li>
+</ul>
+
+<h2>3. Detecting a currency symbol on either side</h2>
+<p>
+  The core logic: look at the <em>first</em> character of the piece — is it
+  a currency symbol? If so, the rest of the string (after that character)
+  should parse as the amount, and the symbol was a <strong>prefix</strong>.
+  Otherwise, check the <em>last</em> character the same way, for a
+  <strong>suffix</strong>.
+</p>
+<pre><code>fn currency_of(c: char) -> Option&lt;Currency&gt; {
+    match c {
+        '$' => Some(Currency::Dollar),
+        '€' => Some(Currency::Euro),
+        '£' => Some(Currency::Pound),
+        '¥' => Some(Currency::Yen),
+        _ => None,
+    }
+}</code></pre>
+<p>
+  <code>s.chars().next()</code> gives you the first character as an
+  <code>Option&lt;char&gt;</code> (<code>None</code> only if <code>s</code>
+  is empty); <code>s.chars().last()</code> gives you the final one. Both are
+  Unicode-aware — unlike bytes, a <code>char</code> is always one whole
+  character, which matters here because <code>€</code>, <code>£</code>, and
+  <code>¥</code> are <em>not</em> one byte each in UTF-8 (only <code>$</code>
+  is). This is exactly why Lesson 0003 had you use
+  <code>char.len_utf8()</code> instead of hardcoding <code>1</code> when
+  slicing — that habit pays off for real right here.
+</p>
+
+<h2>4. A new idiom: the <code>?</code> operator</h2>
+<p>
+  You've written <code>if let Some(x) = foo() { return Some(...) }</code> a
+  lot by now. When you're about to bail out with <code>None</code> the
+  moment something isn't there, Rust has a shorthand: the
+  <strong><code>?</code> operator</strong>. Inside a function that returns
+  <code>Option&lt;T&gt;</code>, writing <code>foo()?</code> means "if this is
+  <code>Some(x)</code>, give me <code>x</code> and keep going; if it's
+  <code>None</code>, stop and return <code>None</code> from the whole
+  function right now."
+</p>
+<pre><code>fn currency_token(s: &str) -> Option&lt;(f64, Currency, CurrencySide)&gt; {
+    let first = s.chars().next()?;   // bail to None if s is empty
+    let last = s.chars().last()?;
+    // ...
+}</code></pre>
+<p>
+  This is doing exactly what <code>let first = match s.chars().next() {
+  Some(c) => c, None => return None };</code> would do — just shorter. Use
+  it whenever "missing value here means the whole function gives up."
+</p>
+
+<h2>5. One more fix while you're in here: rejecting <code>inf</code>/<code>nan</code></h2>
+<p>
+  <code>"inf".parse::&lt;f64&gt;()</code> succeeds in Rust — it returns
+  <code>Ok(f64::INFINITY)</code>. So does <code>"nan"</code>. For a
+  calculator, silently accepting <code>"$inf"</code> as a valid price is
+  exactly the kind of guessing LatCal's whole design tries to avoid. Factor
+  your number-parsing into one shared helper that filters this out, and use
+  it everywhere you currently call <code>.parse::&lt;f64&gt;().ok()</code>:
+</p>
+<pre><code>fn parse_num(s: &str) -> Option&lt;f64&gt; {
+    s.parse::&lt;f64&gt;().ok().filter(|v| v.is_finite())
+}</code></pre>
+<p>
+  <code>.filter(predicate)</code> on an <code>Option</code> keeps
+  <code>Some(v)</code> only if <code>predicate(v)</code> is true, and turns
+  it into <code>None</code> otherwise. This was confirmed as a real,
+  concrete gap while writing this lesson: temporarily removing the filter
+  and running <code>tokenize("$inf")</code> produced
+  <code>Currency { value: inf, cur: Dollar, side: Prefix }</code> — not a
+  hypothetical, an actual wrong answer this one-line filter prevents.
+</p>
+
+<h2>6. Your task</h2>
+<h3>Spec</h3>
+<table>
+  <tr><th>Input</th><th>Expected token</th></tr>
+  <tr><td><code>"$20"</code></td><td><code>Currency { value: 20.0, cur: Dollar, side: Prefix }</code></td></tr>
+  <tr><td><code>"20$"</code></td><td><code>Currency { value: 20.0, cur: Dollar, side: Suffix }</code></td></tr>
+  <tr><td><code>"€15"</code></td><td><code>Currency { value: 15.0, cur: Euro, side: Prefix }</code></td></tr>
+  <tr><td><code>"$inf"</code></td><td><code>Word("$inf")</code> — rejected, not a real amount</td></tr>
+</table>
+
+<h3>Skeleton</h3>
+<pre><code>#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Currency {
+    Dollar,
+    Euro,
+    Pound,
+    Yen,
+}
+
+impl Currency {
+    pub fn symbol(self) -> &'static str {
+        // TODO: match self, return the right symbol string for each variant
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CurrencySide {
+    #[default]
+    Suffix,
+    Prefix,
+}
+
+// TODO: add a Currency { value: f64, cur: Currency, side: CurrencySide }
+//       variant to your Token<'a> enum.
+
+fn parse_num(s: &str) -> Option&lt;f64&gt; {
+    s.parse::&lt;f64&gt;().ok().filter(|v| v.is_finite())
+}
+
+fn currency_of(c: char) -> Option&lt;Currency&gt; {
+    // TODO: match c against '$', '€', '£', '¥'
+}
+
+fn currency_token(s: &str) -> Option&lt;(f64, Currency, CurrencySide)&gt; {
+    let first = s.chars().next()?;
+    let last = s.chars().last()?;
+    // TODO 1: if currency_of(first) is Some(cur), parse_num on the rest of
+    //         the string AFTER the first char (use first.len_utf8() to
+    //         skip exactly the right number of bytes). If that also
+    //         succeeds, return Some((value, cur, CurrencySide::Prefix)).
+    // TODO 2: otherwise, try the same thing with `last` and
+    //         CurrencySide::Suffix — slicing the string BEFORE the last
+    //         char (again, use last.len_utf8()).
+    // TODO 3: otherwise, None.
+}
+
+fn classify(piece: &str) -> Option&lt;Token&lt;'_&gt;&gt; {
+    match piece {
+        "+" => return Some(Token::Op(ArithOp::Add)),
+        "-" => return Some(Token::Op(ArithOp::Sub)),
+        "*" => return Some(Token::Op(ArithOp::Mul)),
+        "/" => return Some(Token::Op(ArithOp::Div)),
+        _ => {}
+    }
+    // TODO: try currency_token(piece) here, before the plain-number check.
+    //       On success, return Some(Token::Currency { value, cur, side }).
+
+    if let Some(n) = parse_num(piece) {
+        return Some(Token::Number(n));
+    }
+
+    Some(Token::Word(piece))
+}</code></pre>
+
+<details>
+  <summary>Hint 1 — <code>currency_token</code>, filled in</summary>
+  <pre><code>fn currency_token(s: &str) -> Option&lt;(f64, Currency, CurrencySide)&gt; {
+    let first = s.chars().next()?;
+    let last = s.chars().last()?;
+    if let Some(cur) = currency_of(first) {
+        let v = parse_num(&s[first.len_utf8()..])?;
+        return Some((v, cur, CurrencySide::Prefix));
+    }
+    if let Some(cur) = currency_of(last) {
+        let v = parse_num(&s[..s.len() - last.len_utf8()])?;
+        return Some((v, cur, CurrencySide::Suffix));
+    }
+    None
+}</code></pre>
+  <p>
+    <code>&s[first.len_utf8()..]</code> means "everything from byte offset
+    <code>first.len_utf8()</code> to the end" — i.e. skip past the first
+    character, however many bytes it took. <code>&s[..s.len() -
+    last.len_utf8()]</code> means "everything up to, but not including, the
+    last character."
+  </p>
+</details>
+
+<details>
+  <summary>Hint 2 — wiring it into <code>classify</code></summary>
+  <pre><code>if let Some((value, cur, side)) = currency_token(piece) {
+    return Some(Token::Currency { value, cur, side });
+}</code></pre>
+  <p>
+    Field-init shorthand: since the local variables are named exactly
+    <code>value</code>, <code>cur</code>, <code>side</code> — matching the
+    struct-variant's field names — you can write
+    <code>Token::Currency { value, cur, side }</code> instead of the more
+    verbose <code>Token::Currency { value: value, cur: cur, side: side
+    }</code>. Rust fills in the field name from the variable name for you.
+  </p>
+</details>
+
+<h3>Definition of done</h3>
+<ul class="checklist">
+  <li><code>Currency</code> (with <code>symbol()</code>) and <code>CurrencySide</code> enums exist.</li>
+  <li><code>Token&lt;'a&gt;</code> has the <code>Currency { value, cur, side }</code> variant.</li>
+  <li><code>parse_num</code> exists and is used everywhere you previously called <code>.parse::&lt;f64&gt;().ok()</code> directly (including the plain-number branch of <code>classify</code>).</li>
+  <li><code>currency_token</code> and <code>currency_of</code> are implemented and wired into <code>classify</code>, before the plain-number check.</li>
+  <li>Tests cover: a prefix dollar amount, a suffix dollar amount, a multi-byte symbol (€, £, or ¥), and the <code>"$inf"</code> rejection.</li>
+  <li><code>cargo test</code> is green.</li>
+</ul>
+<div class="cmd">cargo test</div>
+
+<div class="ask-teacher">
+  <strong>If <code>&s[first.len_utf8()..]</code> panics</strong> with
+  something like "byte index N is not a char boundary," double check
+  you're slicing relative to <code>first</code>/<code>last</code>'s own
+  <code>len_utf8()</code>, not a hardcoded <code>1</code> — that's the exact
+  mistake this pattern is designed to avoid. Paste the panic to your
+  teacher if it's not obvious why.
+</div>
+
+<h2>7. Check your understanding</h2>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q1. Why does <code>Token::Currency</code> use named fields (<code>{ value, cur, side }</code>) instead of a tuple like <code>Currency(f64, Currency, CurrencySide)</code>?</div>
+  <div class="options">
+    <button class="option" data-correct="false">Tuple variants can only hold one field in Rust</button>
+    <button class="option" data-correct="true">With three same-ish-typed fields, position is easy to mix up (was it (value, cur, side) or (cur, value, side)?); names make every construction and pattern-match self-documenting</button>
+    <button class="option" data-correct="false">Named fields are required whenever an enum has more than one variant</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>Tuple variants are fine for one or two fields where order is obvious
+    (like <code>Number(f64)</code>). Once you have three fields, especially
+    where two aren't obviously ordered relative to each other, named fields
+    remove an entire class of "which position was that again?" bugs.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q2. Why check <code>chars()</code> (not <code>bytes()</code>) for the currency symbol?</div>
+  <div class="options">
+    <button class="option" data-correct="true">€, £, and ¥ are multiple bytes each in UTF-8 — checking bytes would see fragments of a character, not the whole symbol</button>
+    <button class="option" data-correct="false">chars() is faster than bytes() in Rust</button>
+    <button class="option" data-correct="false">bytes() doesn't work on &str, only on String</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p><code>$</code> is a single ASCII byte, but <code>€</code> is 3 bytes,
+    <code>£</code> is 2, <code>¥</code> is 3. A byte-by-byte check would
+    only ever see one piece of those multi-byte symbols — never the whole
+    character — so it could never correctly match them. This is the same
+    UTF-8 awareness Lesson 0003 introduced with <code>char_indices()</code>.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q3. What does <code>parse_num("inf")?</code> do inside <code>currency_token</code> if the filter is doing its job?</div>
+  <div class="options">
+    <button class="option" data-correct="false">Returns Some(f64::INFINITY), tagged as a valid amount</button>
+    <button class="option" data-correct="true">parse_num returns None (filtered out), so the ? operator immediately returns None from the whole currency_token function</button>
+    <button class="option" data-correct="false">Causes a panic, since "inf" isn't a valid number at all</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p><code>"inf".parse::&lt;f64&gt;()</code> actually succeeds at the Rust
+    level (<code>Ok(f64::INFINITY)</code>) — no panic. It's the
+    <code>.filter(|v| v.is_finite())</code> step that turns that
+    <code>Some(inf)</code> into <code>None</code>, and then <code>?</code>
+    propagates that <code>None</code> straight out of <code>currency_token</code>,
+    which is exactly what let <code>"$inf"</code> correctly fall through to
+    <code>Word</code> in your tests.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q4. In <code>currency_token</code>, why check the prefix case (first char) and return early before ever looking at the suffix case (last char)?</div>
+  <div class="options">
+    <button class="option" data-correct="true">A currency symbol can only sensibly be on one side; once the first-char check finds one, there's nothing left to check the last char for in this piece</button>
+    <button class="option" data-correct="false">Checking both would cause a compile error (Option can only be checked once)</button>
+    <button class="option" data-correct="false">It's arbitrary — checking suffix first would work identically</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>For a normal amount like <code>"$20"</code> or <code>"20$"</code>,
+    only one side ever has a currency symbol, so order between the two
+    checks doesn't change the answer for well-formed input. The early
+    <code>return</code> is just avoiding unnecessary work once a match is
+    already found — not a correctness requirement here.</p>
+  </div>
+</div>
+
+<h2>What's next</h2>
+<p>
+  <strong>Lesson 0005</strong> adds percent tokens (<code>20%</code>,
+  <code>"20 percent"</code>, <code>"20pct"</code>) — the exact same
+  "check a suffix, parse the rest" shape you just built for currency,
+  reused rather than re-derived. It should move fast.
+</p>
+
+<footer>
+  Reference docs: <code>../reference/latcal-pipeline-map.html</code> ·
+  <code>../reference/rust-syntax-cheatsheet.html</code><br>
+  Source of truth: <a href="https://github.com/lidm0707/latent-calculator/blob/main/src/tokenizer.rs">github.com/lidm0707/latent-calculator — src/tokenizer.rs</a>
+</footer>
+
+<script>
+document.querySelectorAll('[data-quiz]').forEach(function (quiz) {
+  var options = quiz.querySelectorAll('.option');
+  var explain = quiz.querySelector('.explain');
+  var verdict = quiz.querySelector('.verdict');
+  options.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var isCorrect = btn.getAttribute('data-correct') === 'true';
+      options.forEach(function (b) { b.disabled = true; });
+      btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+      if (!isCorrect) {
+        options.forEach(function (b) {
+          if (b.getAttribute('data-correct') === 'true') b.classList.add('correct');
+        });
+      }
+      verdict.textContent = isCorrect ? 'Correct.' : 'Not quite.';
+      verdict.className = 'verdict ' + (isCorrect ? 'good-text' : 'bad-text');
+      explain.classList.add('show');
+    });
+  });
+});
+</script>
+
+</body>
+</html>

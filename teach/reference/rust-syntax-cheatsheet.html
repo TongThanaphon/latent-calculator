@@ -207,6 +207,73 @@ if OPS.contains(&c) { /* ... */ }</pre>
 // desugars to: fn split_ops<'a>(raw: &'a str) -> Vec<&'a str></pre>
 </div>
 
+<h2>From Lesson 0004 — currency tokens</h2>
+
+<div class="entry">
+  <span class="term">struct-like enum variant (named fields)</span>
+  <span class="from">Rust Book ch6.1</span>
+  <p>An enum variant can carry named fields instead of a positional tuple — construct and pattern-match by name. Worth it once a variant holds more than one or two same-shaped fields.</p>
+<pre>enum Token<'a> {
+    Currency { value: f64, cur: Currency, side: CurrencySide },
+}
+// construct:
+Token::Currency { value: 20.0, cur: Currency::Dollar, side: CurrencySide::Prefix }</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>impl</code> block on an <code>enum</code></span>
+  <span class="from">Rust Book ch5.3</span>
+  <p>Enums can have methods, exactly like structs — group "what this variant is" with "how to use it" instead of a second free-floating match elsewhere.</p>
+<pre>impl Currency {
+    pub fn symbol(self) -> &'static str {
+        match self { Currency::Dollar => "$", /* ... */ }
+    }
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>#[derive(Default)]</code> + <code>#[default]</code> on a variant</span>
+  <span class="from">std docs</span>
+  <p>Marks one variant as the enum's default value, so <code>T::default()</code> works without writing a manual <code>impl Default</code>.</p>
+<pre>#[derive(Default)]
+enum CurrencySide {
+    #[default]
+    Suffix,
+    Prefix,
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term">the <code>?</code> operator (on <code>Option</code>)</span>
+  <span class="from">Rust Book ch9.2</span>
+  <p>Inside a function returning <code>Option&lt;T&gt;</code>, <code>expr?</code> unwraps <code>Some(x)</code> to <code>x</code> and continues, or immediately returns <code>None</code> from the whole function if <code>expr</code> was <code>None</code>. Shorthand for the match you'd otherwise write by hand.</p>
+<pre>fn f(s: &str) -> Option<char> {
+    let first = s.chars().next()?;  // bail to None if s is empty
+    Some(first)
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>str::chars()</code> — <code>.next()</code> / <code>.last()</code></span>
+  <span class="from">std docs</span>
+  <p>Unicode-aware iteration over whole characters (not bytes). Essential once symbols aren't all one byte — <code>$</code> is 1 byte in UTF-8, but <code>€</code>/<code>¥</code> are 3 and <code>£</code> is 2.</p>
+</div>
+
+<div class="entry">
+  <span class="term"><code>Option::filter(predicate)</code></span>
+  <span class="from"><a href="https://doc.rust-lang.org/std/option/enum.Option.html#method.filter">std docs</a></span>
+  <p>Keeps <code>Some(v)</code> only if <code>predicate(v)</code> is true; otherwise becomes <code>None</code>. Used to reject <code>f64::parse</code> quietly accepting <code>"inf"</code>/<code>"nan"</code> as valid numbers.</p>
+<pre>s.parse::<f64>().ok().filter(|v| v.is_finite())</pre>
+</div>
+
+<div class="entry">
+  <span class="term">field-init shorthand</span>
+  <span class="from">Rust Book ch5.1</span>
+  <p>When a local variable's name matches a struct/variant field's name exactly, you can drop the <code>field: field</code> repetition.</p>
+<pre>// instead of { value: value, cur: cur, side: side }
+Token::Currency { value, cur, side }</pre>
+</div>
+
 <footer style="margin-top:3rem; color:var(--sub); font-size:0.82rem; border-top:1px solid var(--line); padding-top:1rem;">
   See also <code>../reference/latcal-pipeline-map.html</code> for the architecture this syntax is building toward.
 </footer>
