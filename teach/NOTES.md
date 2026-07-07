@@ -62,13 +62,21 @@ fallback. Every "tokenizer defers this decision" moment (`"-3"`,
 `"20 percent"`, `"3 times 4"`) was deliberate — Milestone B is where those
 deferred decisions get resolved.
 
-### Milestone B — The Latent Engine (the actual neuro-symbolic core)
-1. `embed()`: slot-filling a `State` struct from tokens — symbolic
-   "embedding" (gather structured slots) vs. what an ML embedding is
-   (learned dense vector) — same word, different concept, on purpose. This
-   is also where lessons 3/5/6's deferred decisions
-   (`"-3"`/`"20 percent"`/`"3 times 4"`) finally get resolved — good
-   framing to open with.
+1. **[DONE — 0008]** `embed()`: slot-filling a `State` struct from tokens —
+   symbolic "embedding" (gather structured slots) vs. what an ML embedding
+   is (learned dense vector) — same word, different concept, on purpose.
+   Resolved lesson 6's `"3 times 4"` vs. `"3 times"` gotcha via a two-token
+   lookahead (`tokens.get(i+1)`/`get(i+2)`, manual `while` index, `i += 2;
+   continue;`), plus a second lookahead for `"3 copies"` (number + a
+   count-unit `Word`, required making `is_count_unit` `pub`). New: struct
+   -level `#[derive(Default)]`, `..Default::default()` struct update syntax,
+   `slice::get` vs `[]` panics, child-module-sees-parent-private visibility.
+   Scoped down from the real repo's `embed` (skipped NL vocab / root tokens
+   / count-noun retention — not built yet, Milestone C territory). Note:
+   originally planned to do the vectors/dot-product detour *before* embed
+   (see prior message to user) but corrected to embed-first once it was
+   clear embed needs zero new math — better to introduce vectors right
+   before they're actually used (step 2 below), not two lessons early.
 2. Vectors, dot products, and argmax from first principles — no ML, no
    Rust-heavy content, pure math/CS on-ramp (needed before step 3).
 3. Real ML attention (Illustrated Transformer: Q/K/V, softmax) vs. LatCal's

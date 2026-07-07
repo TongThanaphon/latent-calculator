@@ -349,6 +349,46 @@ while i < bytes.len() && (bytes[i].is_ascii_digit() || bytes[i] == b'.') {
 |(_, v)| *v                          // only keep the second element</pre>
 </div>
 
+<h2>From Lesson 0008 — embed() and struct Default</h2>
+
+<div class="entry">
+  <span class="term"><code>#[derive(Default)]</code> on a <code>struct</code></span>
+  <span class="from">std docs</span>
+  <p>Different from Lesson 0004's enum-variant <code>#[default]</code>: on a struct, every field gets its own type's default (empty <code>Vec</code>, <code>false</code>, <code>None</code>, ...), combined into one default value. Requires every field's type to implement <code>Default</code>.</p>
+</div>
+
+<div class="entry">
+  <span class="term">manual-index <code>while</code> loop</span>
+  <span class="from">general Rust idiom</span>
+  <p>Use instead of <code>for</code> when a loop body needs to consume more than one item per step (lookahead + skip). The default advance is still <code>i += 1</code> at the loop's end; any branch can bump <code>i</code> further and <code>continue</code>.</p>
+<pre>let mut i = 0;
+while i < items.len() {
+    match &items[i] {
+        // some arm: i += 2; continue;   (skip an extra item)
+    }
+    i += 1;
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>slice::get(i)</code> vs. <code>slice[i]</code></span>
+  <span class="from">std docs</span>
+  <p><code>[i]</code> panics on an out-of-bounds index. <code>.get(i)</code> returns <code>Option&lt;&T&gt;</code> — <code>None</code> instead of a crash. Always prefer <code>.get()</code> for a speculative "is there anything here" lookahead.</p>
+</div>
+
+<div class="entry">
+  <span class="term">struct update syntax — <code>..Default::default()</code></span>
+  <span class="from">Rust Book ch5.1</span>
+  <p>Inside a struct literal, fields you list keep your values; <code>..expr</code> fills every remaining field from <code>expr</code> (often <code>Default::default()</code>). Keeps tests short — only name the fields that matter for that case.</p>
+<pre>State { numbers: vec![5.0], ..Default::default() }</pre>
+</div>
+
+<div class="entry">
+  <span class="term">child modules see parent-private items</span>
+  <span class="from">Rust Book ch7.3</span>
+  <p>A private <code>struct</code>/<code>fn</code> is fully visible to any module nested inside the same file/module tree — including <code>#[cfg(test)] mod tests</code>. No <code>pub</code> needed just to test something.</p>
+</div>
+
 <footer style="margin-top:3rem; color:var(--sub); font-size:0.82rem; border-top:1px solid var(--line); padding-top:1rem;">
   See also <code>../reference/latcal-pipeline-map.html</code> for the architecture this syntax is building toward.
 </footer>

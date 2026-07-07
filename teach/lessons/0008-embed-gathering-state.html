@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lesson 0008 — embed(): Gathering Tokens Into State</title>
+<style>
+  :root {
+    --ink: #1b1d1f;
+    --sub: #5b6167;
+    --line: #e3e6e9;
+    --accent: #4263eb;
+    --accent-ink: #2f4bc4;
+    --accent-bg: #eef1fd;
+    --code-bg: #f4f4f5;
+    --good: #157a3d;
+    --good-bg: #eafaf0;
+    --bad: #b3261e;
+    --bad-bg: #fdecea;
+    --warn-bg: #fff8ec;
+    --warn-line: #f0dcae;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+    line-height: 1.6;
+    font-size: 16.5px;
+  }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.78rem;
+    color: var(--accent-ink);
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  h1 { font-size: 1.9rem; margin: 0 0 0.3rem; }
+  .tagline { color: var(--sub); font-size: 1.02rem; margin-top: 0; }
+  h2 {
+    font-size: 1.25rem;
+    margin-top: 2.6rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 2px solid var(--line);
+  }
+  h3 { font-size: 1.05rem; margin-top: 1.6rem; }
+  p { margin: 0.7rem 0; }
+  code {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    background: var(--code-bg);
+    padding: 0.1em 0.4em;
+    border-radius: 4px;
+    font-size: 0.88em;
+  }
+  pre {
+    background: var(--code-bg);
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    font-size: 0.87rem;
+    line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .callout {
+    background: var(--accent-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .callout strong { color: var(--accent-ink); }
+  .recap {
+    background: var(--good-bg);
+    border-left: 4px solid var(--good);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .milestone {
+    background: linear-gradient(135deg, var(--accent-bg), #fff);
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 1.1rem 1.3rem;
+    margin: 1.6rem 0;
+    font-size: 0.95rem;
+  }
+  .milestone strong { color: var(--accent-ink); }
+  .trace {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    overflow-x: auto;
+  }
+  .trace .step { color: var(--sub); }
+  .pipeline-mini {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+    margin: 1rem 0;
+  }
+  .pipeline-mini .here { background: var(--accent); color: #fff; padding: 0.15rem 0.5rem; border-radius: 6px; font-weight: 600; }
+  .pipeline-mini .dim { color: var(--sub); }
+  .pipeline-mini .arrow { color: var(--sub); }
+  table { border-collapse: collapse; width: 100%; margin: 0.9rem 0; font-size: 0.92rem; }
+  th, td { border: 1px solid var(--line); padding: 0.45rem 0.65rem; text-align: left; }
+  th { background: var(--code-bg); }
+  td code, th code { font-size: 0.85em; }
+  details {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    margin: 0.7rem 0;
+  }
+  details summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; }
+  details[open] summary { margin-bottom: 0.5rem; }
+  .checklist { list-style: none; padding: 0; margin: 1rem 0; }
+  .checklist li {
+    padding: 0.5rem 0.7rem 0.5rem 2.1rem;
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.95rem;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li::before {
+    content: "";
+    position: absolute;
+    left: 0.4rem;
+    top: 0.65rem;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--sub);
+    border-radius: 4px;
+  }
+  .checklist li.important::before { border-color: var(--accent); background: var(--accent-bg); }
+  .quiz {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.1rem 1.2rem 1.3rem;
+    margin: 1.4rem 0;
+  }
+  .quiz .q-title { font-weight: 600; margin-bottom: 0.7rem; }
+  .quiz .options { display: flex; flex-direction: column; gap: 0.5rem; }
+  .quiz .option {
+    text-align: left;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.92rem;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--ink);
+  }
+  .quiz .option:hover:not(:disabled) { border-color: var(--accent); }
+  .quiz .option:disabled { cursor: default; }
+  .quiz .option.correct { background: var(--good-bg); border-color: var(--good); }
+  .quiz .option.incorrect { background: var(--bad-bg); border-color: var(--bad); }
+  .quiz .explain {
+    display: none;
+    margin-top: 0.8rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 8px;
+    background: var(--code-bg);
+    font-size: 0.9rem;
+  }
+  .quiz .explain.show { display: block; }
+  .quiz .explain .verdict { font-weight: 700; }
+  .quiz .explain .verdict.good-text { color: var(--good); }
+  .quiz .explain .verdict.bad-text { color: var(--bad); }
+  .ask-teacher {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-line);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.92rem;
+    margin: 1.4rem 0;
+  }
+  .cmd {
+    background: #1b1d1f;
+    color: #eee;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+  }
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.3rem;
+    border-top: 1px solid var(--line);
+    color: var(--sub);
+    font-size: 0.85rem;
+  }
+  a { color: var(--accent-ink); }
+</style>
+</head>
+<body>
+
+<div class="eyebrow">Lesson 0008 · Milestone B — The Latent Engine</div>
+<h1>embed(): Gathering Tokens Into State</h1>
+<p class="tagline">First lesson in <code>transformer.rs</code> — where the deferred decisions finally get resolved.</p>
+
+<div class="milestone">
+  <strong>Milestone B starts here.</strong> Everything in Milestone A
+  (lessons 0001-0007) built a tokenizer that deliberately refused to merge
+  multi-token meaning — <code>"-3"</code>, <code>"20 percent"</code>,
+  <code>"3 times 4"</code> all stayed as flat, unmerged tokens on purpose.
+  <code>embed</code> is the stage that's finally allowed to look at more
+  than one token at a time. This is also your first time writing code in
+  <code>src/transformer.rs</code> — it's been an empty file since you
+  scaffolded the project.
+</div>
+
+<div class="callout">
+  <strong>Why "embed," and why it's not what you'd guess:</strong> in
+  machine learning, "embedding" usually means a learned dense vector — the
+  output of a trained neural network. LatCal's <code>embed</code> does
+  something structurally similar (turn raw input into a representation
+  something else can operate on) but by completely different means: it
+  walks the token list once and sorts everything into named buckets on a
+  plain Rust struct. No vector yet, no learning, no training data — just
+  slot-filling. The vector shows up two lessons from now, once you have
+  something worth turning into one.
+</div>
+
+<div class="pipeline-mini">
+  <span class="dim">tokenize</span>
+  <span class="arrow">→</span>
+  <span class="here">embed</span>
+  <span class="arrow">→</span>
+  <span class="dim">attend</span>
+  <span class="arrow">→</span>
+  <span class="dim">decode</span>
+  <span class="arrow">→</span>
+  <span class="dim">Answer</span>
+</div>
+
+<h2>1. A struct to hold the buckets</h2>
+<p>
+  Where <code>Token</code> models "one classified piece," <code>State</code>
+  models "everything gathered from the whole input so far." A trimmed
+  version (the real reference repo's has more fields for vocabulary you
+  haven't built yet):
+</p>
+<pre><code>#[derive(Debug, Default, PartialEq)]
+struct State {
+    numbers: Vec&lt;f64&gt;,
+    ops: Vec&lt;ArithOp&gt;,
+    quantities: Vec&lt;f64&gt;,
+    prices: Vec&lt;(f64, Currency)&gt;,
+    percents: Vec&lt;f64&gt;,
+    has_percent: bool,
+    currency: Option&lt;Currency&gt;,
+    side: CurrencySide,
+}</code></pre>
+<p>
+  <code>#[derive(Default)]</code> here is doing something slightly
+  different from Lesson 0004's <code>CurrencySide</code> use of it. There,
+  you marked <em>one variant</em> of an enum as the default with
+  <code>#[default]</code>. Here, on a <em>struct</em>, <code>Default</code>
+  works field-by-field: every field's own <code>Default</code> value —
+  empty <code>Vec</code>, <code>false</code>, <code>None</code>,
+  <code>CurrencySide</code>'s own default (<code>Suffix</code>, from Lesson
+  0004) — combines into <code>State::default()</code> automatically. This
+  only works because every field type already implements
+  <code>Default</code> itself; if one didn't, the derive would fail to
+  compile.
+</p>
+<p>
+  Neither <code>State</code> nor its fields need to be <code>pub</code>.
+  This struct is purely an internal detail of <code>transformer.rs</code> —
+  and your test module can still see and construct it directly, because a
+  child module (<code>mod tests</code>) can always see everything private
+  in its parent module, no visibility keyword required. You've been
+  relying on this since Lesson 0001's <code>#[cfg(test)] mod tests</code>
+  without it being named explicitly until now.
+</p>
+
+<h2>2. The loop that can look ahead: <code>while</code> instead of <code>for</code></h2>
+<p>
+  Every loop you've written in the tokenizer was a <code>for</code> loop —
+  visit each item exactly once, in order, no skipping. That's precisely
+  what <code>embed</code> can't do, because resolving <code>"3 times 4"</code>
+  requires looking two tokens ahead of the current one and then
+  <em>consuming</em> both of them together. That needs a loop with a
+  manually-controlled index:
+</p>
+<pre><code>fn embed(tokens: &[Token&lt;'_&gt;]) -> State {
+    let mut s = State::default();
+    let mut i = 0;
+
+    while i < tokens.len() {
+        match &tokens[i] {
+            // ... handle tokens[i], possibly bumping i by more than 1 ...
+        }
+        i += 1;
+    }
+
+    s
+}</code></pre>
+<p>
+  The default per-iteration step is still <code>i += 1</code> (at the
+  bottom of the loop) — same as a <code>for</code> loop, most of the time.
+  The difference is that any match arm can <code>continue</code> after
+  advancing <code>i</code> by 2 (or more) itself, skipping tokens it has
+  already consumed as part of a multi-token pattern.
+</p>
+
+<h2>3. Looking ahead safely: <code>tokens.get(i + 1)</code></h2>
+<p>
+  <code>tokens[i + 1]</code> would <strong>panic</strong> if
+  <code>i + 1</code> is out of bounds — which it will be, the moment the
+  current token is the very last one. <code>tokens.get(i + 1)</code>
+  returns <code>Option&lt;&Token&gt;</code> instead: <code>Some(&tok)</code>
+  if the index is valid, <code>None</code> if it runs off the end. This is
+  the same "represent absence honestly" instinct as every
+  <code>Option</code> you've used so far — just applied to "is there a next
+  token" instead of "did parsing succeed."
+</p>
+
+<h2>4. The payoff: resolving "3 times 4" vs. "3 times"</h2>
+<p>
+  This is the exact ambiguity Lesson 0006 flagged and deliberately left
+  unresolved. Here's where it gets resolved — by looking at what comes
+  right after a <code>Number</code>:
+</p>
+<pre><code>Token::Number(n) => {
+    let next = tokens.get(i + 1);
+
+    if let Some(Token::Times) = next {
+        if matches!(tokens.get(i + 2), Some(Token::Number(_))) {
+            // "N times M" — multiplication
+            s.numbers.push(*n);
+            s.ops.push(ArithOp::Mul);
+            i += 2;
+            continue;
+        }
+        // "N times" with nothing (numeric) after — a quantity marker
+        s.quantities.push(*n);
+        i += 2;
+        continue;
+    }
+
+    // plain number, no special lookahead matched
+    s.numbers.push(*n);
+}</code></pre>
+<p>
+  Trace <code>tokenize("3 times 4")</code> = <code>[Number(3.0), Times,
+  Number(4.0)]</code> through this:
+</p>
+<div class="trace">
+<span class="step">i=0, tokens[0]=Number(3.0)</span>  next = tokens.get(1) = Some(Times)
+<span class="step"></span>  tokens.get(2) = Some(Number(4.0)) → matches!
+<span class="step"></span>  push 3.0 to numbers, push Mul to ops, i += 2 (i is now 2), continue
+<span class="step">i=2, tokens[2]=Number(4.0)</span>  next = tokens.get(3) = None (no Times follows)
+<span class="step"></span>  falls through to the plain case: push 4.0 to numbers
+<span class="step">(loop ends)</span>  final: numbers = [3.0, 4.0], ops = [Mul]
+</div>
+<p>
+  Now trace <code>tokenize("3 times")</code> = <code>[Number(3.0),
+  Times]</code>: same first step, but <code>tokens.get(2)</code> is
+  <code>None</code> this time (there is no third token) — the
+  <code>matches!</code> check fails, so it falls to the "quantity marker"
+  branch instead: <code>quantities = [3.0]</code>, <code>numbers</code>
+  stays empty. Two inputs, differing only by one trailing token, produce
+  genuinely different <code>State</code>s — which is exactly the
+  distinction the tokenizer couldn't make on its own.
+</p>
+
+<h2>5. A second lookahead: a number followed by a count-unit word</h2>
+<p>
+  <code>"3 copies"</code> tokenizes as <code>[Number(3.0),
+  Word("copies")]</code> — <code>"copies"</code> isn't one of the words
+  that becomes <code>Token::Times</code> (only <code>"time"</code>/
+  <code>"times"</code>/<code>"x"</code> are), but it <em>is</em> in
+  Lesson 0006's <code>is_count_unit</code> vocabulary list. So there's a
+  second lookahead, same shape as the first:
+</p>
+<pre><code>if let Some(Token::Word(w)) = next {
+    if is_count_unit(w) {
+        s.quantities.push(*n);
+        i += 2;
+        continue;
+    }
+}</code></pre>
+<p>
+  This needs <code>is_count_unit</code> to be reachable from
+  <code>transformer.rs</code>, which means making it <code>pub</code> back
+  in <code>src/tokenizer.rs</code> (it's currently private, since only
+  <code>tokenizer.rs</code> itself has needed it until now). One-line
+  change: <code>fn is_count_unit</code> → <code>pub fn is_count_unit</code>.
+</p>
+
+<h2>6. The straightforward cases</h2>
+<p>
+  Everything else in <code>embed</code> is a direct, one-token-at-a-time
+  bucket fill — no lookahead needed:
+</p>
+<pre><code>Token::Quantity(q) => s.quantities.push(*q),
+Token::Currency { value, cur, side } => {
+    s.prices.push((*value, *cur));
+    if s.currency.is_none() {
+        s.currency = Some(*cur);
+        s.side = *side;
+    }
+}
+Token::PercentValue(v) => {
+    s.percents.push(*v);
+    s.has_percent = true;
+}
+Token::Percent => s.has_percent = true,
+Token::Op(op) => s.ops.push(*op),
+Token::Times => s.ops.push(ArithOp::Mul),
+Token::Word(_) => {}</code></pre>
+<p>
+  Two things worth a second look:
+</p>
+<ul>
+  <li>
+    <strong>The currency guard</strong> (<code>if s.currency.is_none()</code>) —
+    every price still gets pushed into <code>prices</code>, but the
+    <em>display</em> currency and side are set only once, from the first
+    currency mention. <code>"$20 15$"</code> ends up displaying as dollars
+    prefix-style, even though the second mention was suffix-style — first
+    mention wins.
+  </li>
+  <li>
+    <strong>A bare <code>Token::Times</code></strong> (reached directly by
+    the loop, not via the Number arm's lookahead) means a <code>Times</code>
+    token showed up somewhere the lookahead didn't already consume it — e.g.
+    <code>"times 4"</code>, with nothing before it. Treating it as an
+    explicit <code>Mul</code> op is the sensible fallback.
+  </li>
+  <li>
+    <code>Token::Word(_) => {}</code> — for now, plain words are ignored
+    entirely. You haven't built any word-vocabulary (buy/discount/tax/etc.)
+    yet — that's Milestone C. Nothing wrong with an arm that does nothing;
+    it's honest about what isn't handled yet, rather than leaving a
+    compiler error from an inexhaustive <code>match</code>.
+  </li>
+</ul>
+
+<h2>7. Testing with <code>..Default::default()</code></h2>
+<p>
+  Your tests want to check one or two fields of the result, not spell out
+  all eight every time. Rust's <strong>struct update syntax</strong> lets
+  you build a value from explicit fields plus "everything else, default":
+</p>
+<pre><code>assert_eq!(
+    embed(&tokenize("5 + 3")),
+    State {
+        numbers: vec![5.0, 3.0],
+        ops: vec![ArithOp::Add],
+        ..Default::default()   // quantities, prices, percents, etc. all default
+    }
+);</code></pre>
+<p>
+  This is why <code>State</code> needed <code>PartialEq</code> in its
+  derive list too — <code>assert_eq!</code> needs to compare two whole
+  <code>State</code> values for equality, field by field.
+</p>
+
+<h2>8. Your task</h2>
+<h3>Spec</h3>
+<table>
+  <tr><th>Input</th><th>Expected State (fields not listed default)</th></tr>
+  <tr><td><code>"5 + 3"</code></td><td><code>numbers: [5.0, 3.0], ops: [Add]</code></td></tr>
+  <tr><td><code>"3 times 4"</code></td><td><code>numbers: [3.0, 4.0], ops: [Mul]</code></td></tr>
+  <tr><td><code>"3 times"</code></td><td><code>quantities: [3.0]</code></td></tr>
+  <tr><td><code>"3 copies"</code></td><td><code>quantities: [3.0]</code></td></tr>
+  <tr><td><code>"$20"</code></td><td><code>prices: [(20.0, Dollar)], currency: Some(Dollar), side: Prefix</code></td></tr>
+  <tr><td><code>"$20 15$"</code></td><td><code>currency: Some(Dollar), side: Prefix</code> — first mention wins, second price still recorded in <code>prices</code></td></tr>
+  <tr><td><code>"20%"</code></td><td><code>percents: [20.0], has_percent: true</code></td></tr>
+  <tr><td><code>"20 percent"</code></td><td><code>numbers: [20.0], has_percent: true</code></td></tr>
+</table>
+
+<h3>Skeleton</h3>
+<p>Write this into <code>src/transformer.rs</code> (currently empty):</p>
+<pre><code>use crate::tokenizer::{ArithOp, Currency, CurrencySide, Token, is_count_unit};
+// (remember to make is_count_unit `pub` in tokenizer.rs — see section 5)
+
+#[derive(Debug, Default, PartialEq)]
+struct State {
+    numbers: Vec&lt;f64&gt;,
+    ops: Vec&lt;ArithOp&gt;,
+    quantities: Vec&lt;f64&gt;,
+    prices: Vec&lt;(f64, Currency)&gt;,
+    percents: Vec&lt;f64&gt;,
+    has_percent: bool,
+    currency: Option&lt;Currency&gt;,
+    side: CurrencySide,
+}
+
+fn embed(tokens: &[Token&lt;'_&gt;]) -> State {
+    let mut s = State::default();
+    let mut i = 0;
+
+    while i < tokens.len() {
+        match &tokens[i] {
+            Token::Number(n) => {
+                // TODO: lookahead for Times (section 4), then for a
+                //       count-unit Word (section 5), else plain push.
+            }
+            Token::Quantity(q) => s.quantities.push(*q),
+            Token::Currency { value, cur, side } => {
+                // TODO: push to prices; set currency/side only if unset.
+            }
+            Token::PercentValue(v) => {
+                // TODO: push to percents, set has_percent.
+            }
+            Token::Percent => s.has_percent = true,
+            Token::Op(op) => s.ops.push(*op),
+            Token::Times => s.ops.push(ArithOp::Mul),
+            Token::Word(_) => {}
+        }
+        i += 1;
+    }
+
+    s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tokenizer::tokenize;
+
+    // TODO: one test per spec row above.
+}</code></pre>
+
+<details>
+  <summary>Hint — the full Number arm</summary>
+  <pre><code>Token::Number(n) => {
+    let next = tokens.get(i + 1);
+
+    if let Some(Token::Times) = next {
+        if matches!(tokens.get(i + 2), Some(Token::Number(_))) {
+            s.numbers.push(*n);
+            s.ops.push(ArithOp::Mul);
+            i += 2;
+            continue;
+        }
+        s.quantities.push(*n);
+        i += 2;
+        continue;
+    }
+
+    if let Some(Token::Word(w)) = next {
+        if is_count_unit(w) {
+            s.quantities.push(*n);
+            i += 2;
+            continue;
+        }
+    }
+
+    s.numbers.push(*n);
+}</code></pre>
+</details>
+
+<details>
+  <summary>Hint — the Currency arm</summary>
+  <pre><code>Token::Currency { value, cur, side } => {
+    s.prices.push((*value, *cur));
+    if s.currency.is_none() {
+        s.currency = Some(*cur);
+        s.side = *side;
+    }
+}</code></pre>
+</details>
+
+<h3>Definition of done</h3>
+<ul class="checklist">
+  <li><code>is_count_unit</code> is <code>pub</code> in <code>src/tokenizer.rs</code>.</li>
+  <li><code>State</code> struct and <code>embed</code> exist in <code>src/transformer.rs</code>.</li>
+  <li>Both lookaheads in the <code>Number</code> arm are implemented (Times, and count-unit Word).</li>
+  <li>All other token arms fill in their bucket/flag correctly, including the currency "first mention wins" guard.</li>
+  <li>Tests cover every row in the spec table.</li>
+  <li><code>cargo test</code> is green.</li>
+</ul>
+<div class="cmd">cargo test</div>
+
+<div class="ask-teacher">
+  You'll likely see <code>warning: struct State is never constructed</code>
+  / <code>function embed is never used</code> outside your own tests — this
+  is expected and fine. Nothing outside <code>#[cfg(test)]</code> calls
+  <code>embed</code> yet; that wiring (<code>Calculator::parse</code>)
+  comes in a later lesson, once <code>attend</code> and <code>decode</code>
+  exist too. Same situation as <code>Currency::symbol</code>'s warning back
+  in Lesson 0004.
+</div>
+
+<h2>9. Check your understanding</h2>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q1. Why does embed need a while loop with a manual index instead of a for loop?</div>
+  <div class="options">
+    <button class="option" data-correct="false">for loops don't work on slices, only on Vec</button>
+    <button class="option" data-correct="true">Resolving "3 times 4" requires looking two tokens ahead and then skipping both consumed tokens at once — a for loop always advances exactly one item per iteration and can't skip ahead</button>
+    <button class="option" data-correct="false">while loops are faster than for loops in Rust</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p><code>for tok in tokens</code> would visit every token exactly once
+    in order with no way to jump the index forward by 2 after consuming a
+    multi-token pattern. The manual <code>i</code> is what makes
+    "consume two tokens as one unit, then continue" possible.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q2. Why tokens.get(i + 1) instead of tokens[i + 1]?</div>
+  <div class="options">
+    <button class="option" data-correct="true">tokens[i + 1] panics if i + 1 is out of bounds — which happens whenever the current token is the last one; .get() returns None instead, safely</button>
+    <button class="option" data-correct="false">.get() is required syntax for slices, indexing with [] only works on Vec</button>
+    <button class="option" data-correct="false">They're equivalent; .get() is just shorter to type</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>Every number in the input could be the last token — <code>"3"</code>
+    alone, no trailing Times or Word. <code>tokens[i+1]</code> would crash
+    the whole program on that input. <code>.get()</code> turns "maybe
+    there's nothing here" into an <code>Option</code> you handle
+    explicitly, same principle as every other <code>Option</code> so far.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q3. What does embed(&tokenize("$20 15$")) produce for currency and side, and why?</div>
+  <div class="options">
+    <button class="option" data-correct="false">currency: Some(Dollar), side: Suffix — the last mention wins</button>
+    <button class="option" data-correct="true">currency: Some(Dollar), side: Prefix — the FIRST currency token sets these fields (guarded by `if s.currency.is_none()`), and the second mention doesn't overwrite them</button>
+    <button class="option" data-correct="false">A compile error — a State can't hold two different currency mentions</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>Both prices land in <code>s.prices</code> regardless (needed for
+    e.g. summing a total later) — but the single "how do I display this
+    answer" currency/side pair only gets set once, from whichever price
+    was mentioned first in the input.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q4. What does ..Default::default() do inside a State { ... } struct literal?</div>
+  <div class="options">
+    <button class="option" data-correct="true">Fills every field NOT explicitly listed with that field's own Default value, so a test only needs to name the fields that actually matter for that case</button>
+    <button class="option" data-correct="false">Resets ALL fields to default, ignoring any explicitly listed ones</button>
+    <button class="option" data-correct="false">Calls embed() again to recompute the struct</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>Struct update syntax only fills in the gaps — fields you do specify
+    keep the value you gave them. This is what makes the test for
+    <code>"5 + 3"</code> readable: you only write <code>numbers</code> and
+    <code>ops</code>, and <code>quantities</code>/<code>prices</code>/
+    <code>percents</code>/etc. are all correctly assumed empty/default
+    without spelling them out.</p>
+  </div>
+</div>
+
+<h2>What's next</h2>
+<p>
+  <strong>Lesson 0009</strong> is a detour, on purpose: vectors, dot
+  products, and <code>argmax</code>, from first principles, no Rust and no
+  ML jargon assumed. You haven't touched any of this math yet, and the next
+  real transformer lesson (<code>attend</code>, turning a <code>State</code>
+  into a scored vector) leans on it directly. Better to build that
+  intuition on its own before it's tangled up with new Rust syntax at the
+  same time.
+</p>
+
+<footer>
+  Reference docs: <code>../reference/latcal-pipeline-map.html</code> ·
+  <code>../reference/rust-syntax-cheatsheet.html</code><br>
+  Source of truth: <a href="https://github.com/lidm0707/latent-calculator/blob/main/src/transformer.rs">github.com/lidm0707/latent-calculator — src/transformer.rs</a>
+</footer>
+
+<script>
+document.querySelectorAll('[data-quiz]').forEach(function (quiz) {
+  var options = quiz.querySelectorAll('.option');
+  var explain = quiz.querySelector('.explain');
+  var verdict = quiz.querySelector('.verdict');
+  options.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var isCorrect = btn.getAttribute('data-correct') === 'true';
+      options.forEach(function (b) { b.disabled = true; });
+      btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+      if (!isCorrect) {
+        options.forEach(function (b) {
+          if (b.getAttribute('data-correct') === 'true') b.classList.add('correct');
+        });
+      }
+      verdict.textContent = isCorrect ? 'Correct.' : 'Not quite.';
+      verdict.className = 'verdict ' + (isCorrect ? 'good-text' : 'bad-text');
+      explain.classList.add('show');
+    });
+  });
+});
+</script>
+
+</body>
+</html>

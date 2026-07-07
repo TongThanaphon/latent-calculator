@@ -213,7 +213,7 @@ fn percent_value_token(s: &str) -> Option<f64> {
     None
 }
 
-fn is_count_unit(s: &str) -> bool {
+pub fn is_count_unit(s: &str) -> bool {
     matches!(
         s.to_ascii_lowercase().as_str(),
         "time"
