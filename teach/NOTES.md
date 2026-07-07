@@ -77,8 +77,14 @@ deferred decisions get resolved.
    (see prior message to user) but corrected to embed-first once it was
    clear embed needs zero new math — better to introduce vectors right
    before they're actually used (step 2 below), not two lessons early.
-2. Vectors, dot products, and argmax from first principles — no ML, no
-   Rust-heavy content, pure math/CS on-ramp (needed before step 3).
+2. **[DONE — 0009]** Vectors, dot products, and argmax from first
+   principles — no Rust, no code exercise (interactive numeric-input
+   practice + argmax quiz instead, all arithmetic verified programmatically
+   before shipping). Also addressed the "is this really attention"
+   question head-on: real (trained, softmax-blended) vs. LatCal's
+   (hand-set, argmax-hard-pick) — shared dot-product core, missing learning
+   + soft blending. New reference doc:
+   `reference/vectors-and-attention-math.html`.
 3. Real ML attention (Illustrated Transformer: Q/K/V, softmax) vs. LatCal's
    hand-set **linear** attention (`Feature` enum → `φ ∈ R^18`, `OpClass` →
    hand-set `WEIGHTS` row, `score = w·φ`) — build `features()`.
