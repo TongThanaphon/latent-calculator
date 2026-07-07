@@ -1,3 +1,5 @@
+const OP_SPLIT_CHARS: &[char] = &['+', '-', '*', '/'];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Currency {
     Dollar,
@@ -44,9 +46,9 @@ pub enum Token<'a> {
     },
     PercentValue(f64),
     Percent,
+    Quantity(f64),
+    Times,
 }
-
-const OP_SPLIT_CHARS: &[char] = &['+', '-', '*', '/'];
 
 pub fn tokenize<'a>(input: &'a str) -> Vec<Token<'a>> {
     let mut out = Vec::new();
@@ -114,8 +116,16 @@ fn classify(piece: &str) -> Option<Token<'_>> {
         return Some(Token::PercentValue(value));
     }
 
+    if let Some(qty) = quantity_token(piece) {
+        return Some(Token::Quantity(qty));
+    }
+
     if let Some(n) = parse_num(piece) {
         return Some(Token::Number(n));
+    }
+
+    if is_times_word(piece) {
+        return Some(Token::Times);
     }
 
     Some(Token::Word(piece))
@@ -165,6 +175,55 @@ fn percent_value_token(s: &str) -> Option<f64> {
 
     if let Some(rest) = s.strip_suffix("pct").filter(|r| !r.is_empty()) {
         return parse_num(rest);
+    }
+
+    None
+}
+
+fn is_count_unit(s: &str) -> bool {
+    matches!(
+        s.to_ascii_lowercase().as_str(),
+        "time"
+            | "times"
+            | "x"
+            | "copy"
+            | "copies"
+            | "piece"
+            | "pieces"
+            | "pcs"
+            | "unit"
+            | "units"
+            | "qty"
+    )
+}
+
+fn is_times_word(s: &str) -> bool {
+    matches!(s.to_ascii_lowercase().as_str(), "time" | "times" | "x")
+}
+
+fn split_num_res(s: &str) -> Option<(&str, &str)> {
+    let bytes = s.as_bytes();
+    let mut i = 0;
+
+    while i < bytes.len() && (bytes[i].is_ascii_digit() || bytes[i] == b'.') {
+        i += 1;
+    }
+
+    if i == 0 {
+        return None;
+    }
+
+    Some((&s[..i], &s[i..]))
+}
+
+fn quantity_token(s: &str) -> Option<f64> {
+    let (num, rest) = split_num_res(s)?;
+    if rest.is_empty() {
+        return None;
+    }
+
+    if is_count_unit(rest) {
+        return parse_num(num);
     }
 
     None
@@ -298,6 +357,21 @@ mod tests {
     fn standalone_percent() {
         assert_eq!(tokenize("%"), vec![Token::Percent]);
         assert_eq!(tokenize("percent"), vec![Token::Percent]);
+    }
+
+    #[test]
+    fn quantities() {
+        assert_eq!(tokenize("3x"), vec![Token::Quantity(3.0)]);
+        assert_eq!(tokenize("3copies"), vec![Token::Quantity(3.0)]);
+    }
+
+    #[test]
+    fn times() {
+        assert_eq!(tokenize("x"), vec![Token::Times]);
+        assert_eq!(
+            tokenize("3 times 4"),
+            vec![Token::Number(3.0), Token::Times, Token::Number(4.0)]
+        );
     }
 
     // #[test]
