@@ -47,28 +47,39 @@
    `"3 times 4"` stays three flat tokens; the multiply-vs-quantity call is
    entirely `embed`'s job (Milestone B). Third instance of the same
    "tokenizer defers the decision" gotcha (after `"-3"` and `"20 percent"`).
-7. Number words (`"three"` → `3.0`) — const `(&str, f64)` lookup table,
-   linear search helper.
+7. **[DONE — 0007]** Number words (`"three"` → `3.0`) — const `(&str, f64)`
+   lookup table, `Iterator::find` (new — first time extracting data from a
+   match, not just a bool), tuple-destructuring closure params.
 
 (Steps 4-7 were bundled as one roadmap item before Lesson 0003 was built;
 splitting them out matches the "one thing per lesson" rule better — they're
 all small, similar-shaped exercises, good for a fast cadence.)
 
+**Milestone A complete as of Lesson 0007.** Tokenizer handles: digit and
+word numbers, all four ops (glued or spaced), currency (4 symbols, either
+side), percent (3 spellings), count-units/quantities, honest `Word`
+fallback. Every "tokenizer defers this decision" moment (`"-3"`,
+`"20 percent"`, `"3 times 4"`) was deliberate — Milestone B is where those
+deferred decisions get resolved.
+
 ### Milestone B — The Latent Engine (the actual neuro-symbolic core)
-4. `embed()`: slot-filling a `State` struct from tokens — symbolic
+1. `embed()`: slot-filling a `State` struct from tokens — symbolic
    "embedding" (gather structured slots) vs. what an ML embedding is
-   (learned dense vector) — same word, different concept, on purpose.
-5. Vectors, dot products, and argmax from first principles — no ML, no
-   Rust-heavy content, pure math/CS on-ramp (needed before lesson 6).
-6. Real ML attention (Illustrated Transformer: Q/K/V, softmax) vs. LatCal's
+   (learned dense vector) — same word, different concept, on purpose. This
+   is also where lessons 3/5/6's deferred decisions
+   (`"-3"`/`"20 percent"`/`"3 times 4"`) finally get resolved — good
+   framing to open with.
+2. Vectors, dot products, and argmax from first principles — no ML, no
+   Rust-heavy content, pure math/CS on-ramp (needed before step 3).
+3. Real ML attention (Illustrated Transformer: Q/K/V, softmax) vs. LatCal's
    hand-set **linear** attention (`Feature` enum → `φ ∈ R^18`, `OpClass` →
    hand-set `WEIGHTS` row, `score = w·φ`) — build `features()`.
-7. `attend()`: candidate generation (the `try_*` functions each returning
+4. `attend()`: candidate generation (the `try_*` functions each returning
    `Option<Latent>` = an attention mask) + argmax selection over scored
    candidates.
-8. `decode()`: symbolic arithmetic on the `Latent` enum + `Answer`
+5. `decode()`: symbolic arithmetic on the `Latent` enum + `Answer`
    formatting (`fmt_num`, currency/unit rendering).
-9. The plausibility gate (`has_anchor` / `has_noise`) — "reject, don't
+6. The plausibility gate (`has_anchor` / `has_noise`) — "reject, don't
    guess" as an explicit design principle, and why it has to run *before*
    attention, not after.
 

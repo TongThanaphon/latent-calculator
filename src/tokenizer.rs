@@ -1,4 +1,37 @@
 const OP_SPLIT_CHARS: &[char] = &['+', '-', '*', '/'];
+const NUMBER_WORDS: &[(&str, f64)] = &[
+    ("zero", 0.0),
+    ("one", 1.0),
+    ("two", 2.0),
+    ("three", 3.0),
+    ("four", 4.0),
+    ("five", 5.0),
+    ("six", 6.0),
+    ("seven", 7.0),
+    ("eight", 8.0),
+    ("nine", 9.0),
+    ("ten", 10.0),
+    ("eleven", 11.0),
+    ("twelve", 12.0),
+    ("thirteen", 13.0),
+    ("fourteen", 14.0),
+    ("fifteen", 15.0),
+    ("sixteen", 16.0),
+    ("seventeen", 17.0),
+    ("eighteen", 18.0),
+    ("nineteen", 19.0),
+    ("twenty", 20.0),
+    ("thirty", 30.0),
+    ("forty", 40.0),
+    ("fifty", 50.0),
+    ("sixty", 60.0),
+    ("seventy", 70.0),
+    ("eighty", 80.0),
+    ("ninety", 90.0),
+    ("hundred", 100.0),
+    ("thousand", 1000.0),
+    ("million", 1_000_000.0),
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Currency {
@@ -120,7 +153,7 @@ fn classify(piece: &str) -> Option<Token<'_>> {
         return Some(Token::Quantity(qty));
     }
 
-    if let Some(n) = parse_num(piece) {
+    if let Some(n) = number_token(piece) {
         return Some(Token::Number(n));
     }
 
@@ -227,6 +260,21 @@ fn quantity_token(s: &str) -> Option<f64> {
     }
 
     None
+}
+
+fn number_word(s: &str) -> Option<f64> {
+    NUMBER_WORDS
+        .iter()
+        .find(|(w, _)| w.eq_ignore_ascii_case(s))
+        .map(|(_, v)| *v)
+}
+
+fn number_token(s: &str) -> Option<f64> {
+    if let Some(n) = parse_num(s) {
+        return Some(n);
+    }
+
+    number_word(s)
 }
 
 #[cfg(test)]
@@ -371,6 +419,20 @@ mod tests {
         assert_eq!(
             tokenize("3 times 4"),
             vec![Token::Number(3.0), Token::Times, Token::Number(4.0)]
+        );
+    }
+
+    #[test]
+    fn number_as_word() {
+        assert_eq!(tokenize("three"), vec![Token::Number(3.0)]);
+        assert_eq!(tokenize("Twenty"), vec![Token::Number(20.0)]);
+        assert_eq!(
+            tokenize("Fifty Five"),
+            vec![Token::Number(50.0), Token::Number(5.0)]
+        );
+        assert_eq!(
+            tokenize("three times two"),
+            vec![Token::Number(3.0), Token::Times, Token::Number(2.0)]
         );
     }
 

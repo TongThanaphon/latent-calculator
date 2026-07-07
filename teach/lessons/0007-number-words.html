@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lesson 0007 — Number Words</title>
+<style>
+  :root {
+    --ink: #1b1d1f;
+    --sub: #5b6167;
+    --line: #e3e6e9;
+    --accent: #5c940d;
+    --accent-ink: #46740a;
+    --accent-bg: #f1f8e8;
+    --code-bg: #f4f4f5;
+    --good: #157a3d;
+    --good-bg: #eafaf0;
+    --bad: #b3261e;
+    --bad-bg: #fdecea;
+    --warn-bg: #fff8ec;
+    --warn-line: #f0dcae;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+    line-height: 1.6;
+    font-size: 16.5px;
+  }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.78rem;
+    color: var(--accent-ink);
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  h1 { font-size: 1.9rem; margin: 0 0 0.3rem; }
+  .tagline { color: var(--sub); font-size: 1.02rem; margin-top: 0; }
+  h2 {
+    font-size: 1.25rem;
+    margin-top: 2.6rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 2px solid var(--line);
+  }
+  h3 { font-size: 1.05rem; margin-top: 1.6rem; }
+  p { margin: 0.7rem 0; }
+  code {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    background: var(--code-bg);
+    padding: 0.1em 0.4em;
+    border-radius: 4px;
+    font-size: 0.88em;
+  }
+  pre {
+    background: var(--code-bg);
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    font-size: 0.87rem;
+    line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .callout {
+    background: var(--accent-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .callout strong { color: var(--accent-ink); }
+  .recap {
+    background: var(--good-bg);
+    border-left: 4px solid var(--good);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .milestone {
+    background: linear-gradient(135deg, var(--accent-bg), #fff);
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 1.1rem 1.3rem;
+    margin: 1.6rem 0;
+    font-size: 0.95rem;
+  }
+  .milestone strong { color: var(--accent-ink); }
+  .pipeline-mini {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+    margin: 1rem 0;
+  }
+  .pipeline-mini .here { background: var(--accent); color: #fff; padding: 0.15rem 0.5rem; border-radius: 6px; font-weight: 600; }
+  .pipeline-mini .dim { color: var(--sub); }
+  .pipeline-mini .arrow { color: var(--sub); }
+  table { border-collapse: collapse; width: 100%; margin: 0.9rem 0; font-size: 0.92rem; }
+  th, td { border: 1px solid var(--line); padding: 0.45rem 0.65rem; text-align: left; }
+  th { background: var(--code-bg); }
+  td code, th code { font-size: 0.85em; }
+  details {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    margin: 0.7rem 0;
+  }
+  details summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; }
+  details[open] summary { margin-bottom: 0.5rem; }
+  .checklist { list-style: none; padding: 0; margin: 1rem 0; }
+  .checklist li {
+    padding: 0.5rem 0.7rem 0.5rem 2.1rem;
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.95rem;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li::before {
+    content: "";
+    position: absolute;
+    left: 0.4rem;
+    top: 0.65rem;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--sub);
+    border-radius: 4px;
+  }
+  .quiz {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.1rem 1.2rem 1.3rem;
+    margin: 1.4rem 0;
+  }
+  .quiz .q-title { font-weight: 600; margin-bottom: 0.7rem; }
+  .quiz .options { display: flex; flex-direction: column; gap: 0.5rem; }
+  .quiz .option {
+    text-align: left;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.92rem;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--ink);
+  }
+  .quiz .option:hover:not(:disabled) { border-color: var(--accent); }
+  .quiz .option:disabled { cursor: default; }
+  .quiz .option.correct { background: var(--good-bg); border-color: var(--good); }
+  .quiz .option.incorrect { background: var(--bad-bg); border-color: var(--bad); }
+  .quiz .explain {
+    display: none;
+    margin-top: 0.8rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 8px;
+    background: var(--code-bg);
+    font-size: 0.9rem;
+  }
+  .quiz .explain.show { display: block; }
+  .quiz .explain .verdict { font-weight: 700; }
+  .quiz .explain .verdict.good-text { color: var(--good); }
+  .quiz .explain .verdict.bad-text { color: var(--bad); }
+  .ask-teacher {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-line);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.92rem;
+    margin: 1.4rem 0;
+  }
+  .cmd {
+    background: #1b1d1f;
+    color: #eee;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+  }
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.3rem;
+    border-top: 1px solid var(--line);
+    color: var(--sub);
+    font-size: 0.85rem;
+  }
+  a { color: var(--accent-ink); }
+</style>
+</head>
+<body>
+
+<div class="eyebrow">Lesson 0007 · Milestone A — Tokenizing &amp; Rust Foundations (final lesson)</div>
+<h1>Number Words</h1>
+<p class="tagline"><code>"three"</code> → <code>3.0</code> — a lookup table and one new iterator method.</p>
+
+<div class="recap">
+  <strong>Where you left off:</strong> quantities and the times-marker are
+  done, and your tests already probe the "3 times 4 stays three flat
+  tokens" gotcha without being asked twice. Good habit — keep doing that.
+</div>
+
+<div class="callout">
+  <strong>Why this matters:</strong> the spec table has
+  <code>"why 2 dog and 1 cat"</code> and other inputs with spelled-out
+  numbers scattered through natural language. Right now
+  <code>tokenize("three")</code> produces <code>Word("three")</code> — a
+  real number, misclassified as noise. This closes that gap with a small
+  lookup table, not a parser.
+</div>
+
+<div class="pipeline-mini">
+  <span class="here">tokenize</span>
+  <span class="arrow">→</span>
+  <span class="dim">embed</span>
+  <span class="arrow">→</span>
+  <span class="dim">attend</span>
+  <span class="arrow">→</span>
+  <span class="dim">decode</span>
+  <span class="arrow">→</span>
+  <span class="dim">Answer</span>
+</div>
+
+<h2>1. A const array of tuples</h2>
+<p>
+  Every list you've built so far (<code>OP_SPLIT_CHARS</code>, the
+  <code>matches!</code> vocab lists) held one kind of value. This one needs
+  two things per entry — the word, and what number it means — so each entry
+  is a <strong>tuple</strong>: <code>(&str, f64)</code>. A tuple groups
+  values of possibly-different types positionally, without needing a named
+  struct:
+</p>
+<pre><code>const NUMBER_WORDS: &[(&str, f64)] = &[
+    ("zero", 0.0),
+    ("one", 1.0),
+    ("two", 2.0),
+    ("three", 3.0),
+    // ...
+    ("twenty", 20.0),
+    ("thirty", 30.0),
+    // ...
+    ("hundred", 100.0),
+    ("thousand", 1000.0),
+];</code></pre>
+<p>
+  You'll fill in the middle — the full list is in the reference repo's
+  <a href="https://github.com/lidm0707/latent-calculator/blob/main/src/tokenizer.rs"><code>src/tokenizer.rs</code></a>
+  if you want the exact set (zero through nineteen, the tens up to ninety,
+  then hundred/thousand/million).
+</p>
+
+<h2>2. A new iterator method: <code>.find()</code></h2>
+<p>
+  You've used <code>.any()</code> (lesson 0003 — "does anything match?",
+  gives a <code>bool</code>) and <code>.contains()</code> (also lesson
+  0003 — equality check against a slice). Now you need something slightly
+  different: "find the <em>entry</em> whose word matches, and give me its
+  number." That's
+  <a href="https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.find"><code>Iterator::find</code></a>
+  — like <code>.any()</code>, but instead of throwing away the match and
+  keeping only <code>true</code>/<code>false</code>, it hands back
+  <code>Some(&item)</code> for the first match, or <code>None</code>.
+</p>
+<pre><code>fn number_word(s: &str) -> Option&lt;f64&gt; {
+    NUMBER_WORDS
+        .iter()
+        .find(|(w, _)| w.eq_ignore_ascii_case(s))
+        .map(|(_, v)| *v)
+}</code></pre>
+<p>
+  Two new small things in that one expression:
+</p>
+<ul>
+  <li>
+    <code>|(w, _)| ...</code> — the closure parameter is itself a tuple
+    pattern. Each item from <code>.iter()</code> over
+    <code>&[(&str, f64)]</code> is a <code>&(&str, f64)</code>; destructuring
+    it right in the closure argument names the first element <code>w</code>
+    and throws away the second with <code>_</code> (you don't need the
+    number yet — you're only checking the word).
+  </li>
+  <li>
+    <code>.map(|(_, v)| *v)</code> — <code>.find()</code> gave you
+    <code>Option&lt;&(&str, f64)&gt;</code> (a reference to the matching
+    tuple, if any). <code>.map()</code> transforms the <code>Some</code>
+    case without disturbing <code>None</code> — same <code>Option::map</code>
+    idea, applied to a tuple this time: destructure again, keep only the
+    number, and <code>*v</code> to copy the <code>f64</code> out from
+    behind its reference.
+  </li>
+</ul>
+
+<h2>3. One combined entry point: <code>number_token</code></h2>
+<p>
+  Right now <code>classify</code> calls <code>parse_num(piece)</code> for
+  plain numbers. You'll fold the number-word lookup into the same check —
+  try digits first (the common case), fall back to the word lookup:
+</p>
+<pre><code>fn number_token(s: &str) -> Option&lt;f64&gt; {
+    if let Some(v) = parse_num(s) {
+        return Some(v);
+    }
+    number_word(s)
+}</code></pre>
+<p>
+  Then in <code>classify</code>, swap the existing
+  <code>parse_num(piece)</code> call for <code>number_token(piece)</code>.
+  One call site changes; everything else about <code>classify</code>'s
+  shape stays the same.
+</p>
+
+<h2>4. Your task</h2>
+<h3>Spec</h3>
+<table>
+  <tr><th>Input</th><th>Expected tokens</th></tr>
+  <tr><td><code>"three"</code></td><td><code>[Number(3.0)]</code></td></tr>
+  <tr><td><code>"Twenty"</code></td><td><code>[Number(20.0)]</code> — case-insensitive</td></tr>
+  <tr><td><code>"42"</code></td><td><code>[Number(42.0)]</code> — plain digits still work</td></tr>
+  <tr><td><code>"banana"</code></td><td><code>[Word("banana")]</code> — not in the list, stays a word</td></tr>
+  <tr><td><code>"three times two"</code></td><td><code>[Number(3.0), Times, Number(2.0)]</code> — still three flat tokens, same principle as always</td></tr>
+</table>
+
+<h3>Skeleton</h3>
+<pre><code>const NUMBER_WORDS: &[(&str, f64)] = &[
+    ("zero", 0.0),
+    ("one", 1.0),
+    ("two", 2.0),
+    ("three", 3.0),
+    // TODO: fill in the rest — four through nineteen, the tens
+    // (twenty..ninety), then hundred/thousand/million. Use the reference
+    // repo's tokenizer.rs if you want the exact canonical list.
+];
+
+fn number_word(s: &str) -> Option&lt;f64&gt; {
+    // TODO: NUMBER_WORDS.iter().find(...).map(...) — see section 2 above.
+    todo!()
+}
+
+fn number_token(s: &str) -> Option&lt;f64&gt; {
+    // TODO: try parse_num(s) first, then fall back to number_word(s).
+    todo!()
+}
+
+fn classify(piece: &str) -> Option&lt;Token&lt;'_&gt;&gt; {
+    // ... unchanged until the numeric check ...
+    if let Some(n) = number_token(piece) {   // was: parse_num(piece)
+        return Some(Token::Number(n));
+    }
+    // ... unchanged after ...
+}</code></pre>
+
+<details>
+  <summary>Hint — the two lookup functions, filled in</summary>
+  <pre><code>fn number_word(s: &str) -> Option&lt;f64&gt; {
+    NUMBER_WORDS
+        .iter()
+        .find(|(w, _)| w.eq_ignore_ascii_case(s))
+        .map(|(_, v)| *v)
+}
+
+fn number_token(s: &str) -> Option&lt;f64&gt; {
+    if let Some(v) = parse_num(s) {
+        return Some(v);
+    }
+    number_word(s)
+}</code></pre>
+</details>
+
+<h3>Definition of done</h3>
+<ul class="checklist">
+  <li><code>NUMBER_WORDS</code> const array exists with a reasonable set of entries (doesn't have to be exhaustive, but cover at least zero through twenty).</li>
+  <li><code>number_word</code> and <code>number_token</code> are implemented.</li>
+  <li><code>classify</code>'s numeric check calls <code>number_token</code>, not raw <code>parse_num</code>.</li>
+  <li>Tests cover: a number word, case-insensitivity, an unknown word staying a <code>Word</code>, and plain digit numbers still working.</li>
+  <li><code>cargo test</code> is green.</li>
+</ul>
+<div class="cmd">cargo test</div>
+
+<div class="ask-teacher">
+  As always — ask your teacher if the tuple-destructuring closure syntax
+  (<code>|(w, _)| ...</code>) feels unfamiliar. It's a small pattern that
+  shows up constantly once you're comfortable with it.
+</div>
+
+<h2>5. Check your understanding</h2>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q1. What does .find() return that .any() doesn't?</div>
+  <div class="options">
+    <button class="option" data-correct="false">find() is faster than any() for large lists</button>
+    <button class="option" data-correct="true">any() only tells you whether a match exists (bool); find() hands back the actual matching item (wrapped in Option), so you can extract data from it</button>
+    <button class="option" data-correct="false">any() only works on numbers; find() works on any type</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>You needed <code>.find()</code> here specifically because a "yes it
+    matched" boolean isn't enough — you need the <em>number</em> associated
+    with the matching word, and only <code>.find()</code> gives you the
+    matched item itself to pull that from.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q2. In |(w, _)| w.eq_ignore_ascii_case(s), what does the _ do?</div>
+  <div class="options">
+    <button class="option" data-correct="true">It destructures the tuple's second element (the f64) without binding it to a name, since this closure only needs to check the word</button>
+    <button class="option" data-correct="false">It's a wildcard that makes the closure match any tuple regardless of contents</button>
+    <button class="option" data-correct="false">It's required syntax whenever a closure takes more than one argument</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p><code>_</code> in a pattern means "there's a value here, I'm
+    choosing not to name it." The closure still receives the full
+    <code>&(&str, f64)</code> tuple — it just only needs the first half for
+    this particular check.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q3. Why does classify need to change to call number_token instead of parse_num directly?</div>
+  <div class="options">
+    <button class="option" data-correct="false">parse_num was deleted in this lesson and no longer exists</button>
+    <button class="option" data-correct="true">parse_num only understands digit strings ("42"); number_token adds the word-lookup fallback on top, so classify needs to call the wider check to catch "three" as well as "42"</button>
+    <button class="option" data-correct="false">It doesn't need to change — parse_num already checks NUMBER_WORDS internally</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p><code>parse_num</code> still exists and does exactly what it always
+    did (and is still used elsewhere — currency and percent parsing don't
+    need word-number support). <code>number_token</code> is a new,
+    slightly wider check built on top of it, and only the plain-number
+    branch of <code>classify</code> needs the wider version.</p>
+  </div>
+</div>
+
+<h2>Milestone A complete</h2>
+<div class="milestone">
+  <strong>Seven lessons in, your tokenizer now handles:</strong> numbers
+  (digit and word forms), all four arithmetic operators (glued or spaced),
+  currency in four symbols on either side, percent in three spellings,
+  count-units and quantities, and falls back honestly to <code>Word</code>
+  for anything it doesn't recognize — never guessing, never silently
+  merging tokens it shouldn't. Every "the tokenizer doesn't decide that"
+  moment (<code>"-3"</code>, <code>"20 percent"</code>, <code>"3 times
+  4"</code>) was deliberate: those decisions are about to become the
+  <em>entire point</em> of the next milestone.
+</div>
+<p>
+  <strong>Milestone B starts next</strong>: <code>embed</code> — the first
+  stage that looks at more than one token at once, and the actual start of
+  the neuro-symbolic engine this whole mission is about. Before that
+  lesson, expect a short detour: vectors, dot products, and
+  <code>argmax</code> from first principles, since you haven't worked with
+  any of that math yet and the "attention" lessons lean on it directly.
+</p>
+
+<footer>
+  Reference docs: <code>../reference/latcal-pipeline-map.html</code> ·
+  <code>../reference/rust-syntax-cheatsheet.html</code><br>
+  Source of truth: <a href="https://github.com/lidm0707/latent-calculator/blob/main/src/tokenizer.rs">github.com/lidm0707/latent-calculator — src/tokenizer.rs</a>
+</footer>
+
+<script>
+document.querySelectorAll('[data-quiz]').forEach(function (quiz) {
+  var options = quiz.querySelectorAll('.option');
+  var explain = quiz.querySelector('.explain');
+  var verdict = quiz.querySelector('.verdict');
+  options.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var isCorrect = btn.getAttribute('data-correct') === 'true';
+      options.forEach(function (b) { b.disabled = true; });
+      btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+      if (!isCorrect) {
+        options.forEach(function (b) {
+          if (b.getAttribute('data-correct') === 'true') b.classList.add('correct');
+        });
+      }
+      verdict.textContent = isCorrect ? 'Correct.' : 'Not quite.';
+      verdict.className = 'verdict ' + (isCorrect ? 'good-text' : 'bad-text');
+      explain.classList.add('show');
+    });
+  });
+});
+</script>
+
+</body>
+</html>

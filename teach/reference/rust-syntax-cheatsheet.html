@@ -325,6 +325,30 @@ while i < bytes.len() && (bytes[i].is_ascii_digit() || bytes[i] == b'.') {
 // s[..i] is the prefix, s[i..] is the rest</pre>
 </div>
 
+<h2>From Lesson 0007 — number words</h2>
+
+<div class="entry">
+  <span class="term">tuple type — <code>(&str, f64)</code></span>
+  <span class="from">Rust Book ch3.2</span>
+  <p>Groups values of possibly-different types positionally, without a named struct. Good for small, throwaway pairings like a lookup table's (key, value) rows.</p>
+<pre>const NUMBER_WORDS: &[(&str, f64)] = &[("one", 1.0), ("two", 2.0)];</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>Iterator::find(predicate)</code></span>
+  <span class="from"><a href="https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.find">std docs</a></span>
+  <p>Like <code>.any()</code>, but returns <code>Some(&item)</code> for the first match instead of just <code>true</code>/<code>false</code> — use when you need data from the matching item, not just whether one exists.</p>
+<pre>list.iter().find(|(w, _)| w.eq_ignore_ascii_case(s))</pre>
+</div>
+
+<div class="entry">
+  <span class="term">tuple-destructuring closure parameters</span>
+  <span class="from">Rust Book ch18.3</span>
+  <p>A closure parameter can be a pattern, not just a name — destructure a tuple right in the argument list. <code>_</code> discards a piece you don't need.</p>
+<pre>|(w, _)| w.eq_ignore_ascii_case(s)   // only look at the first element
+|(_, v)| *v                          // only keep the second element</pre>
+</div>
+
 <footer style="margin-top:3rem; color:var(--sub); font-size:0.82rem; border-top:1px solid var(--line); padding-top:1rem;">
   See also <code>../reference/latcal-pipeline-map.html</code> for the architecture this syntax is building toward.
 </footer>
