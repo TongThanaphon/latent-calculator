@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lesson 0010 — features() and score(): The Real φ</title>
+<style>
+  :root {
+    --ink: #1b1d1f;
+    --sub: #5b6167;
+    --line: #e3e6e9;
+    --accent: #4263eb;
+    --accent-ink: #2f4bc4;
+    --accent-bg: #eef1fd;
+    --code-bg: #f4f4f5;
+    --good: #157a3d;
+    --good-bg: #eafaf0;
+    --bad: #b3261e;
+    --bad-bg: #fdecea;
+    --warn-bg: #fff8ec;
+    --warn-line: #f0dcae;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+    line-height: 1.6;
+    font-size: 16.5px;
+  }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.78rem;
+    color: var(--accent-ink);
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  h1 { font-size: 1.9rem; margin: 0 0 0.3rem; }
+  .tagline { color: var(--sub); font-size: 1.02rem; margin-top: 0; }
+  h2 {
+    font-size: 1.25rem;
+    margin-top: 2.6rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 2px solid var(--line);
+  }
+  h3 { font-size: 1.05rem; margin-top: 1.6rem; }
+  p { margin: 0.7rem 0; }
+  code {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    background: var(--code-bg);
+    padding: 0.1em 0.4em;
+    border-radius: 4px;
+    font-size: 0.88em;
+  }
+  pre {
+    background: var(--code-bg);
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    font-size: 0.87rem;
+    line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .callout {
+    background: var(--accent-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .callout strong { color: var(--accent-ink); }
+  .recap {
+    background: var(--good-bg);
+    border-left: 4px solid var(--good);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .gotcha {
+    background: var(--warn-bg);
+    border-left: 4px solid #c98a1f;
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  table { border-collapse: collapse; width: 100%; margin: 0.9rem 0; font-size: 0.92rem; }
+  th, td { border: 1px solid var(--line); padding: 0.45rem 0.65rem; text-align: left; }
+  th { background: var(--code-bg); }
+  td code, th code { font-size: 0.85em; }
+  .pipeline-mini {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+    margin: 1rem 0;
+  }
+  .pipeline-mini .here { background: var(--accent); color: #fff; padding: 0.15rem 0.5rem; border-radius: 6px; font-weight: 600; }
+  .pipeline-mini .dim { color: var(--sub); }
+  .pipeline-mini .arrow { color: var(--sub); }
+  details {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    margin: 0.7rem 0;
+  }
+  details summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; }
+  details[open] summary { margin-bottom: 0.5rem; }
+  .checklist { list-style: none; padding: 0; margin: 1rem 0; }
+  .checklist li {
+    padding: 0.5rem 0.7rem 0.5rem 2.1rem;
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.95rem;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li::before {
+    content: "";
+    position: absolute;
+    left: 0.4rem;
+    top: 0.65rem;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--sub);
+    border-radius: 4px;
+  }
+  .quiz {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.1rem 1.2rem 1.3rem;
+    margin: 1.4rem 0;
+  }
+  .quiz .q-title { font-weight: 600; margin-bottom: 0.7rem; }
+  .quiz .options { display: flex; flex-direction: column; gap: 0.5rem; }
+  .quiz .option {
+    text-align: left;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.92rem;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--ink);
+  }
+  .quiz .option:hover:not(:disabled) { border-color: var(--accent); }
+  .quiz .option:disabled { cursor: default; }
+  .quiz .option.correct { background: var(--good-bg); border-color: var(--good); }
+  .quiz .option.incorrect { background: var(--bad-bg); border-color: var(--bad); }
+  .quiz .explain {
+    display: none;
+    margin-top: 0.8rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 8px;
+    background: var(--code-bg);
+    font-size: 0.9rem;
+  }
+  .quiz .explain.show { display: block; }
+  .quiz .explain .verdict { font-weight: 700; }
+  .quiz .explain .verdict.good-text { color: var(--good); }
+  .quiz .explain .verdict.bad-text { color: var(--bad); }
+  .ask-teacher {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-line);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.92rem;
+    margin: 1.4rem 0;
+  }
+  .cmd {
+    background: #1b1d1f;
+    color: #eee;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+  }
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.3rem;
+    border-top: 1px solid var(--line);
+    color: var(--sub);
+    font-size: 0.85rem;
+  }
+  a { color: var(--accent-ink); }
+</style>
+</head>
+<body>
+
+<div class="eyebrow">Lesson 0010 · Milestone B — The Latent Engine</div>
+<h1>features() and score(): The Real φ</h1>
+<p class="tagline">Lesson 0009's math, written as Rust, using the State you already built.</p>
+
+<div class="recap">
+  <strong>Where you left off:</strong> Lesson 0009 gave you the math —
+  vectors, dot products, argmax — entirely by hand, with every example
+  double-checked. Everything in this lesson is that same math, verbatim,
+  now expressed as Rust operating on Lesson 0008's <code>State</code>.
+</div>
+
+<div class="callout">
+  <strong>Why this matters:</strong> this is the lesson where LatCal's
+  "hand-set feature vector φ" and "hand-set weight matrix" stop being
+  abstract math and become actual arrays sitting in
+  <code>src/transformer.rs</code>. No new ideas — Lesson 0009 already
+  covered the concepts. This is entirely about translation into Rust
+  syntax: fixed-size arrays, casting an enum to an index, and the dot
+  product as an iterator chain.
+</div>
+
+<div class="pipeline-mini">
+  <span class="dim">tokenize</span>
+  <span class="arrow">→</span>
+  <span class="here">embed</span>
+  <span class="arrow">→</span>
+  <span class="dim">attend</span>
+  <span class="arrow">→</span>
+  <span class="dim">decode</span>
+  <span class="arrow">→</span>
+  <span class="dim">Answer</span>
+</div>
+
+<h2>1. A fixed-size array, not a Vec</h2>
+<p>
+  Lesson 0009 defined a feature vector as "fixed length, fixed meaning per
+  position" — the opposite of a growable <code>Vec</code>. Rust has a type
+  for exactly that: a <strong>fixed-size array</strong>, <code>[T; N]</code>,
+  where <code>N</code> is known at compile time and baked into the type
+  itself. Unlike <code>Vec&lt;T&gt;</code>, it doesn't allocate on the heap —
+  it's just <code>N</code> values sitting next to each other, the same way
+  a <code>struct</code>'s fields do.
+</p>
+<pre><code>const N_FEATURES: usize = 9;
+
+let f: [f64; N_FEATURES] = [0.0; N_FEATURES];  // 9 zeros, all at once</code></pre>
+<p>
+  <code>[0.0; N_FEATURES]</code> is array-repeat syntax: "an array of length
+  <code>N_FEATURES</code>, every slot initialized to <code>0.0</code>." A
+  quick, exact way to start a feature vector at all-zero before filling in
+  the real values.
+</p>
+
+<h2>2. Naming each position: an enum as an array index</h2>
+<p>
+  You could write <code>f[3] = 1.0</code> and just remember that position 3
+  means "has an explicit operator" — but that's exactly the kind of
+  positional bug Lesson 0004 avoided with named struct fields. Rust lets an
+  enum's variants carry explicit numeric values, which double as array
+  indices once cast to <code>usize</code>:
+</p>
+<pre><code>#[derive(Clone, Copy, PartialEq, Eq)]
+enum Feature {
+    HasPercent = 0,
+    HasPrice = 1,
+    HasQty = 2,
+    HasExplicitOp = 3,
+    HasNumber = 4,
+    TwoPlusNumbers = 5,
+    OneValue = 6,
+    TwoPlusValues = 7,
+    Bias = 8,
+}
+const N_FEATURES: usize = 9;</code></pre>
+<p>
+  <code>Feature::HasExplicitOp as usize</code> evaluates to <code>3</code> —
+  the <code>as</code> keyword casts the enum to the integer type you gave
+  it. Now <code>f[Feature::HasExplicitOp as usize] = 1.0;</code> reads as
+  "set the has-explicit-op slot," and the compiler still guarantees you
+  spelled a real variant name — a typo'd field name is a compile error, a
+  typo'd bare number (<code>f[9]</code> when you meant <code>f[3]</code>)
+  would just silently corrupt a different slot.
+</p>
+<p>
+  The trimmed feature set below covers everything <code>State</code>
+  actually has right now — nine features, not the real repo's eighteen,
+  because you haven't built the NL vocabulary (buy/discount/tax/etc.) that
+  the other nine depend on. You'll extend this list naturally in Milestone
+  C, if you choose to build that vocabulary later.
+</p>
+
+<h2>3. The weight matrix — one row per candidate class</h2>
+<p>
+  Each <em>candidate operation</em> (each thing the answer might turn out
+  to be) gets its own enum variant and its own row of hand-set weights —
+  one number per feature, describing how much that class cares about that
+  feature being present:
+</p>
+<pre><code>#[derive(Clone, Copy, PartialEq, Eq)]
+enum OpClass {
+    PercentOf = 0,
+    TotalCost = 1,
+    Arith = 2,
+    Single = 3,
+    Unknown = 4,
+}
+const N_CLASSES: usize = 5;
+
+// columns: HasPercent, HasPrice, HasQty, HasExplicitOp, HasNumber,
+//          TwoPlusNumbers, OneValue, TwoPlusValues, Bias
+const WEIGHTS: [[f64; N_FEATURES]; N_CLASSES] = [
+    [3.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.09], // PercentOf
+    [0.0, 3.0, 3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.07], // TotalCost
+    [0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 2.0, 0.04], // Arith
+    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.02], // Single
+    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.01], // Unknown
+];</code></pre>
+<p>
+  <code>[[f64; N_FEATURES]; N_CLASSES]</code> is an array of arrays — 5 rows,
+  each 9 numbers long. Read each row against the columns comment above it:
+  <code>PercentOf</code> cares heavily about <code>HasPercent</code> (3.0)
+  and moderately about <code>HasNumber</code> (2.0), and nothing else.
+  <code>TotalCost</code> cares about <code>HasPrice</code> and
+  <code>HasQty</code> equally (3.0 each). Every row ends with a small,
+  distinct <strong>bias</strong> — a tiny constant nudge that breaks ties
+  when every real feature scores zero. Notice the bias values themselves
+  form a priority order (0.09, 0.07, 0.04, 0.02, 0.01) — this is a
+  deliberate design choice you'll interrogate in section 5.
+</p>
+
+<h2>4. Building φ, and computing the dot product, in Rust</h2>
+<pre><code>fn bit(b: bool) -> f64 {
+    if b { 1.0 } else { 0.0 }
+}
+
+fn value_list(s: &State) -> Vec&lt;f64&gt; {
+    if !s.numbers.is_empty() {
+        s.numbers.clone()
+    } else {
+        s.prices.iter().map(|(p, _)| *p).collect()
+    }
+}
+
+fn features(s: &State) -> [f64; N_FEATURES] {
+    let values = value_list(s);
+    let mut f = [0.0; N_FEATURES];
+    f[Feature::HasPercent as usize] = bit(s.has_percent);
+    f[Feature::HasPrice as usize] = bit(!s.prices.is_empty());
+    f[Feature::HasQty as usize] = bit(!s.quantities.is_empty());
+    f[Feature::HasExplicitOp as usize] = bit(!s.ops.is_empty());
+    f[Feature::HasNumber as usize] = bit(!s.numbers.is_empty());
+    f[Feature::TwoPlusNumbers as usize] = bit(s.numbers.len() >= 2);
+    f[Feature::OneValue as usize] = bit(values.len() == 1);
+    f[Feature::TwoPlusValues as usize] = bit(values.len() >= 2);
+    f[Feature::Bias as usize] = 1.0;
+    f
+}
+
+fn score(class: OpClass, phi: &[f64; N_FEATURES]) -> f64 {
+    WEIGHTS[class as usize]
+        .iter()
+        .zip(phi.iter())
+        .map(|(w, x)| w * x)
+        .sum()
+}</code></pre>
+<p>
+  <code>value_list</code> exists because "how many values are we working
+  with" should count either plain numbers <em>or</em> prices — whichever
+  the input actually gave you (<code>"$20"</code> has no plain number, but
+  it clearly has exactly one value: 20). <code>bit(bool)</code> is the same
+  0.0/1.0 conversion from Lesson 0009's example vectors, just spelled as a
+  function. <code>score</code> is Lesson 0009's dot product, unchanged,
+  written as an iterator chain:
+</p>
+<ul>
+  <li><code>.zip(phi.iter())</code> — pairs up the weight row and φ
+  element-by-element: <code>(w[0], phi[0]), (w[1], phi[1]), ...</code></li>
+  <li><code>.map(|(w, x)| w * x)</code> — multiplies each pair (same
+  <code>.map()</code> you used in Lesson 0007, on a different shape of
+  data).</li>
+  <li><code>.sum()</code> — adds up everything the iterator produced. New
+  this lesson: the finishing step of the dot product.</li>
+</ul>
+<p>
+  That's the entire dot product from Lesson 0009, in three chained method
+  calls.
+</p>
+
+<h2>5. Your task</h2>
+<p>
+  Add <code>OpClass</code>, <code>Feature</code>, <code>WEIGHTS</code>,
+  <code>bit</code>, <code>value_list</code>, <code>features</code>, and
+  <code>score</code> to <code>src/transformer.rs</code>, below your
+  existing <code>State</code>/<code>embed</code>.
+</p>
+
+<h3>Spec — verified by hand before you start</h3>
+<table>
+  <tr><th>Input</th><th>φ (in column order above)</th></tr>
+  <tr><td><code>"5 + 3"</code></td><td><code>[0, 0, 0, 1, 1, 1, 0, 1, 1]</code></td></tr>
+  <tr><td><code>"$20"</code></td><td><code>[0, 1, 0, 0, 0, 0, 1, 0, 1]</code></td></tr>
+</table>
+<table>
+  <tr><th>φ</th><th>PercentOf</th><th>TotalCost</th><th>Arith</th><th>Single</th><th>Unknown</th></tr>
+  <tr><td><code>"5 + 3"</code>'s φ</td><td>2.09</td><td>0.07</td><td><strong>5.04</strong></td><td>0.02</td><td>0.01</td></tr>
+  <tr><td><code>"3x 20$"</code>'s φ</td><td>0.09</td><td><strong>6.07</strong></td><td>0.04</td><td>2.02</td><td>0.01</td></tr>
+  <tr><td><code>"20% 5"</code>'s φ</td><td><strong>5.09</strong></td><td>0.07</td><td>0.04</td><td>2.02</td><td>0.01</td></tr>
+</table>
+<p>
+  (Bold = the highest score in that row — but don't write any
+  "pick the highest" code yet. That's <code>attend</code>, next lesson.
+  For now, just test that <code>score()</code> returns the right number for
+  each individual class.)
+</p>
+
+<h3>Definition of done</h3>
+<ul class="checklist">
+  <li><code>Feature</code> (9 variants) and <code>OpClass</code> (5 variants) enums exist, both with explicit <code>= N</code> discriminants.</li>
+  <li><code>WEIGHTS</code> matches the rows given in section 3.</li>
+  <li><code>bit</code>, <code>value_list</code>, <code>features</code>, <code>score</code> are implemented.</li>
+  <li>Tests check <code>features(&embed(&tokenize(...)))</code> against the spec table's φ values.</li>
+  <li>Tests check <code>score(OpClass::X, &phi)</code> against the spec table's numbers, for at least the <code>"5 + 3"</code> row (all five classes).</li>
+  <li><code>cargo test</code> is green.</li>
+</ul>
+<div class="cmd">cargo test</div>
+
+<div class="ask-teacher">
+  Comparing floats with <code>assert_eq!</code> is usually risky (floating
+  -point rounding can make two "equal-looking" numbers differ in their last
+  bit) — but every number in this lesson's spec table was verified to
+  compare exactly equal in real <code>rustc</code> output before being
+  published here, so plain <code>assert_eq!</code> is safe for these
+  specific values. If you introduce new weight numbers later and a
+  float comparison misbehaves, ask your teacher — that's a real and common
+  Rust gotcha, not something wrong with your code.
+</div>
+
+<h2>6. A cliffhanger, on purpose</h2>
+<div class="gotcha">
+  Compute (by hand, Lesson 0009-style — no new code needed) the score of
+  all five classes for a completely <strong>empty</strong> input — no
+  tokens at all, so every feature is 0 except <code>Bias</code>, which is
+  always 1. Every class's score reduces to just its own bias:
+  <code>PercentOf</code>=0.09, <code>TotalCost</code>=0.07,
+  <code>Arith</code>=0.04, <code>Single</code>=0.02,
+  <code>Unknown</code>=0.01. If you picked whichever class scored highest
+  right now, <strong>PercentOf would win</strong> — for an input with
+  <em>nothing</em> in it. That's obviously wrong; an empty input should be
+  <code>Unknown</code>.
+</div>
+<p>
+  This isn't a bug to fix in this lesson — it's the reason
+  <code>attend</code> (next lesson) can't just compute every class's score
+  and take the max. It first has to ask, separately, "is this class even a
+  <em>legitimate</em> candidate for this input at all?" — and only take the
+  max among the classes that pass that check. <code>score</code> ranks;
+  something else has to gate.
+</p>
+
+<h2>7. Check your understanding</h2>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q1. Why use a fixed-size array [f64; N] for φ instead of a Vec&lt;f64&gt;?</div>
+  <div class="options">
+    <button class="option" data-correct="false">Vec doesn't support floating-point numbers</button>
+    <button class="option" data-correct="true">A feature vector's length and per-position meaning are fixed and known at compile time — exactly what [T; N] models; Vec's growability would be a capability nobody needs here</button>
+    <button class="option" data-correct="false">Arrays are always faster than Vec in every situation</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>This is the Rust type system matching the actual shape of the
+    problem: Lesson 0009 defined a feature vector as fixed-length with
+    fixed per-position meaning. <code>Vec</code>'s whole point is
+    supporting a length that can change at runtime — a capability this
+    data never uses.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q2. What does Feature::HasExplicitOp as usize actually do?</div>
+  <div class="options">
+    <button class="option" data-correct="false">Converts the whole Feature enum into a String</button>
+    <button class="option" data-correct="true">Reads off the explicit discriminant value assigned to that variant (3) as a usize, suitable for indexing an array</button>
+    <button class="option" data-correct="false">Counts how many variants come before HasExplicitOp at runtime</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>Because <code>Feature</code> declared <code>HasExplicitOp = 3</code>
+    explicitly, the cast is just reading off that fixed number — no
+    runtime counting involved. This is a compile-time-known mapping from
+    name to index.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q3. For an empty input, why does PercentOf "win" if you naively took the max of all five scores?</div>
+  <div class="options">
+    <button class="option" data-correct="false">Because empty input actually does describe a percentage calculation</button>
+    <button class="option" data-correct="true">Every real feature is 0, so every class's score collapses to just its own bias — and PercentOf happens to have the largest bias (0.09) of the five</button>
+    <button class="option" data-correct="false">It doesn't — Unknown always wins ties by design</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>This is exactly the cliffhanger from section 6: with no applicability
+    gate, the bias values alone decide the winner whenever nothing else is
+    present, and <code>PercentOf</code>'s bias (0.09) is simply the
+    largest number among the five — nothing about the input justifies that
+    pick.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q4. What is score() responsible for, and what is it explicitly NOT responsible for (yet)?</div>
+  <div class="options">
+    <button class="option" data-correct="true">score() only ranks how well a given class's weights match a given φ — it does not decide whether that class is even a legitimate candidate for this input in the first place</button>
+    <button class="option" data-correct="false">score() both ranks classes AND filters out illegitimate ones automatically</button>
+    <button class="option" data-correct="false">score() is only used for the Unknown class</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>The empty-input cliffhanger exists specifically to make this
+    boundary obvious: <code>score</code> is a pure function of (class,
+    φ) — pure math, no judgment about validity. Deciding which classes are
+    even in the running is a separate concern, handled next lesson.</p>
+  </div>
+</div>
+
+<h2>What's next</h2>
+<p>
+  <strong>Lesson 0011</strong> — <code>attend()</code> — closes the gap
+  from section 6: a small "is this class applicable at all" check per
+  class (returning <code>Option&lt;Latent&gt;</code>, LatCal's own term for
+  this is an "attention mask"), then <code>argmax</code> — using
+  <code>total_cmp</code>, since plain <code>f64</code> comparison doesn't
+  give you a full ordering — over only the classes that passed.
+</p>
+
+<footer>
+  Reference docs: <code>../reference/vectors-and-attention-math.html</code> ·
+  <code>../reference/latcal-pipeline-map.html</code><br>
+  Source of truth: <a href="https://github.com/lidm0707/latent-calculator/blob/main/src/transformer.rs">github.com/lidm0707/latent-calculator — src/transformer.rs</a>
+</footer>
+
+<script>
+document.querySelectorAll('[data-quiz]').forEach(function (quiz) {
+  var options = quiz.querySelectorAll('.option');
+  var explain = quiz.querySelector('.explain');
+  var verdict = quiz.querySelector('.verdict');
+  options.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var isCorrect = btn.getAttribute('data-correct') === 'true';
+      options.forEach(function (b) { b.disabled = true; });
+      btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+      if (!isCorrect) {
+        options.forEach(function (b) {
+          if (b.getAttribute('data-correct') === 'true') b.classList.add('correct');
+        });
+      }
+      verdict.textContent = isCorrect ? 'Correct.' : 'Not quite.';
+      verdict.className = 'verdict ' + (isCorrect ? 'good-text' : 'bad-text');
+      explain.classList.add('show');
+    });
+  });
+});
+</script>
+
+</body>
+</html>

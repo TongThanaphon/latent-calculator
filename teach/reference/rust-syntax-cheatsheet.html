@@ -389,6 +389,36 @@ while i < items.len() {
   <p>A private <code>struct</code>/<code>fn</code> is fully visible to any module nested inside the same file/module tree — including <code>#[cfg(test)] mod tests</code>. No <code>pub</code> needed just to test something.</p>
 </div>
 
+<h2>From Lesson 0010 — features() and score()</h2>
+
+<div class="entry">
+  <span class="term">fixed-size array — <code>[T; N]</code></span>
+  <span class="from">Rust Book ch3.2</span>
+  <p>Stack-allocated, length fixed at compile time (part of the type itself) — unlike <code>Vec&lt;T&gt;</code>, which is heap-allocated and growable. Use when length and per-position meaning are both fixed in advance.</p>
+<pre>let f: [f64; 9] = [0.0; 9];  // array-repeat syntax: 9 zeros</pre>
+</div>
+
+<div class="entry">
+  <span class="term">enum with explicit discriminants + <code>as usize</code></span>
+  <span class="from">Rust Book ch6.1 / std docs</span>
+  <p>A fieldless enum can assign each variant an explicit integer value. Casting with <code>as</code> reads off that value — a named, typo-proof way to index a fixed-size array.</p>
+<pre>enum Feature { HasPercent = 0, HasPrice = 1 }
+f[Feature::HasPrice as usize] = 1.0;</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>Iterator::zip</code></span>
+  <span class="from"><a href="https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.zip">std docs</a></span>
+  <p>Pairs up two iterators element-by-element into an iterator of tuples, stopping at the shorter one. Used to line up a weight row with φ before multiplying.</p>
+<pre>w.iter().zip(phi.iter())  // (w[0],phi[0]), (w[1],phi[1]), ...</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>Iterator::sum()</code></span>
+  <span class="from"><a href="https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.sum">std docs</a></span>
+  <p>Consumes an iterator of numbers, adding them all up. The dot product, spelled as an iterator chain, is exactly <code>.zip(...).map(|(w,x)| w*x).sum()</code>.</p>
+</div>
+
 <footer style="margin-top:3rem; color:var(--sub); font-size:0.82rem; border-top:1px solid var(--line); padding-top:1rem;">
   See also <code>../reference/latcal-pipeline-map.html</code> for the architecture this syntax is building toward.
 </footer>

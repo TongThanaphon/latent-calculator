@@ -85,9 +85,18 @@ deferred decisions get resolved.
    (hand-set, argmax-hard-pick) — shared dot-product core, missing learning
    + soft blending. New reference doc:
    `reference/vectors-and-attention-math.html`.
-3. Real ML attention (Illustrated Transformer: Q/K/V, softmax) vs. LatCal's
-   hand-set **linear** attention (`Feature` enum → `φ ∈ R^18`, `OpClass` →
-   hand-set `WEIGHTS` row, `score = w·φ`) — build `features()`.
+3. **[DONE — 0010]** `features()`/`score()` in Rust — trimmed to 9 features
+   / 5 classes (matching what `State` actually has; real repo has 18/10,
+   the rest depend on NL vocab not built yet). New: fixed-size arrays
+   `[f64; N]` vs. `Vec`, enum explicit discriminants + `as usize` indexing,
+   dot product as `.zip().map().sum()`. Every WEIGHTS number and every
+   spec-table score verified against real `rustc` output before publishing
+   (float equality with `assert_eq!` is normally risky — confirmed safe for
+   these specific values). Deliberately stopped short of argmax-selection
+   code (`total_cmp`/`max_by`) — that's lesson 4 (`attend`) below. Built a
+   cliffhanger ending: naive argmax over ALL classes unconditionally picks
+   PercentOf for a totally empty input (bias 0.09 is simply the largest),
+   motivating why `attend` needs an applicability gate, not just a ranking.
 4. `attend()`: candidate generation (the `try_*` functions each returning
    `Option<Latent>` = an attention mask) + argmax selection over scored
    candidates.
