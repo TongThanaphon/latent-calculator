@@ -44,6 +44,32 @@ enum OpClass {
     Unknown = 4,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+enum Latent {
+    Arith {
+        op: ArithOp,
+        values: Vec<f64>,
+        currency: Option<Currency>,
+        side: CurrencySide,
+    },
+    TotalCost {
+        quantities: Vec<f64>,
+        prices: Vec<f64>,
+        currency: Currency,
+        side: CurrencySide,
+    },
+    PercentOf {
+        rate: f64,
+        base: f64,
+    },
+    Single {
+        value: f64,
+        currency: Option<Currency>,
+        side: CurrencySide,
+    },
+    Unknow,
+}
+
 fn embed(tokens: &[Token<'_>]) -> State {
     let mut s = State::default();
     let mut i = 0;
@@ -138,6 +164,75 @@ fn score(class: OpClass, phi: &[f64; N_FEATURES]) -> f64 {
         .zip(phi.iter())
         .map(|(w, x)| w * x)
         .sum()
+}
+
+fn attent(s: &State) -> Latent {
+    let phi = features(s);
+    let candidates: [(OpClass, Option<Latent>); N_CLASSES] = [
+        (OpClass::PercentOf, try_percent_of(s)),
+        (OpClass::TotalCost, try_total_cost(s)),
+        (OpClass::Arith, try_arith(s)),
+        (OpClass::Single, try_single(s)),
+        (OpClass::Unknown, Some(Latent::Unknow)),
+    ];
+
+    candidates
+        .into_iter()
+        .filter_map(|(c, opt)| opt.map(|l| (c, l)))
+        .max_by(|(ca, _), (cb, _)| score(*ca, &phi).total_cmp(&score(*cb, &phi)))
+        .map(|(_, l)| l)
+        .unwrap_or(Latent::Unknow)
+}
+
+fn try_percent_of(s: &State) -> Option<Latent> {
+    if s.percents.is_empty() || s.numbers.is_empty() {
+        return None;
+    }
+
+    Some(Latent::PercentOf {
+        rate: s.percents[0],
+        base: s.numbers[0],
+    })
+}
+
+fn try_total_cost(s: &State) -> Option<Latent> {
+    if s.quantities.is_empty() || s.prices.is_empty() || !s.ops.is_empty() {
+        return None;
+    }
+
+    Some(Latent::TotalCost {
+        quantities: s.quantities.clone(),
+        prices: s.prices.iter().map(|(p, _)| *p).collect(),
+        currency: s.currency.unwrap_or(Currency::Dollar),
+        side: s.side,
+    })
+}
+
+fn try_arith(s: &State) -> Option<Latent> {
+    let op = s.ops.first().copied()?;
+    let values = value_list(s);
+
+    if values.len() < 2 {
+        return None;
+    }
+
+    Some(Latent::Arith {
+        op,
+        values,
+        currency: s.currency,
+        side: s.side,
+    })
+}
+
+fn try_single(s: &State) -> Option<Latent> {
+    match value_list(s).as_slice() {
+        [v] => Some(Latent::Single {
+            value: *v,
+            currency: s.currency,
+            side: s.side,
+        }),
+        _ => None,
+    }
 }
 
 #[cfg(test)]
@@ -238,6 +333,37 @@ mod tests {
         assert_eq!(
             score(OpClass::Arith, &features(&embed(&tokenize("5 + 3")))),
             5.04
+        );
+    }
+
+    #[test]
+    fn attent_happy_path() {
+        assert_eq!(
+            attent(&embed(&tokenize("5 + 3"))),
+            Latent::Arith {
+                op: ArithOp::Add,
+                values: vec![5.0, 3.0],
+                currency: None,
+                side: CurrencySide::Suffix
+            }
+        );
+    }
+
+    #[test]
+    fn attent_empty_input() {
+        assert_eq!(attent(&embed(&tokenize(""))), Latent::Unknow);
+    }
+
+    #[test]
+    fn attent_two_candidate() {
+        assert_eq!(
+            attent(&embed(&tokenize("3x 20$"))),
+            Latent::TotalCost {
+                quantities: vec![3.0],
+                prices: vec![20.0],
+                currency: Currency::Dollar,
+                side: CurrencySide::Suffix
+            }
         );
     }
 }

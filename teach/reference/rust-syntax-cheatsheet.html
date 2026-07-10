@@ -419,6 +419,49 @@ f[Feature::HasPrice as usize] = 1.0;</pre>
   <p>Consumes an iterator of numbers, adding them all up. The dot product, spelled as an iterator chain, is exactly <code>.zip(...).map(|(w,x)| w*x).sum()</code>.</p>
 </div>
 
+<h2>From Lesson 0011 — attend()</h2>
+
+<div class="entry">
+  <span class="term">slice pattern — <code>[v]</code></span>
+  <span class="from">Rust Book ch18.3</span>
+  <p>Matches a slice/array of an exact length, binding each element by position. <code>[v]</code> matches only a length-1 slice. Other lengths fall through to <code>_</code>.</p>
+<pre>match values.as_slice() {
+    [v] => Some(*v),   // exactly one element
+    _ => None,
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>into_iter()</code> vs. <code>iter()</code></span>
+  <span class="from">std docs</span>
+  <p><code>.iter()</code> yields references (<code>&T</code>) — the collection stays usable afterward. <code>.into_iter()</code> consumes the collection and yields owned values (<code>T</code>) — needed when the values must be moved out, not just inspected.</p>
+</div>
+
+<div class="entry">
+  <span class="term"><code>Iterator::filter_map(f)</code></span>
+  <span class="from"><a href="https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.filter_map">std docs</a></span>
+  <p>Maps each item through <code>f</code>, which returns an <code>Option</code>; <code>Some</code> results are kept (unwrapped), <code>None</code> results are dropped. "Map, then discard the Nones," in one pass.</p>
+<pre>items.into_iter().filter_map(|(c, opt)| opt.map(|l| (c, l)))</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>Iterator::max_by(comparator)</code></span>
+  <span class="from"><a href="https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.max_by">std docs</a></span>
+  <p>Returns the element for which <code>comparator</code> reports the largest ordering — <code>argmax</code>, directly. Returns <code>Option</code> (<code>None</code> for an empty iterator).</p>
+</div>
+
+<div class="entry">
+  <span class="term"><code>f64::total_cmp</code></span>
+  <span class="from"><a href="https://doc.rust-lang.org/std/primitive.f64.html#method.total_cmp">std docs</a></span>
+  <p><code>f64</code> has no <code>Ord</code> impl (<code>NaN</code> breaks total-ordering rules), so anything needing a full ordering (like <code>max_by</code>'s comparator) needs an explicit one. <code>a.total_cmp(&b)</code> supplies a consistent ordering for every <code>f64</code> value.</p>
+</div>
+
+<div class="entry">
+  <span class="term"><code>Option::unwrap_or(default)</code></span>
+  <span class="from"><a href="https://doc.rust-lang.org/std/option/enum.Option.html#method.unwrap_or">std docs</a></span>
+  <p>Unwraps <code>Some(v)</code> to <code>v</code>; returns <code>default</code> for <code>None</code>. Worth writing explicitly even when you can reason the <code>None</code> branch is unreachable — the type still requires handling it.</p>
+</div>
+
 <footer style="margin-top:3rem; color:var(--sub); font-size:0.82rem; border-top:1px solid var(--line); padding-top:1rem;">
   See also <code>../reference/latcal-pipeline-map.html</code> for the architecture this syntax is building toward.
 </footer>

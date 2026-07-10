@@ -97,9 +97,19 @@ deferred decisions get resolved.
    cliffhanger ending: naive argmax over ALL classes unconditionally picks
    PercentOf for a totally empty input (bias 0.09 is simply the largest),
    motivating why `attend` needs an applicability gate, not just a ranking.
-4. `attend()`: candidate generation (the `try_*` functions each returning
-   `Option<Latent>` = an attention mask) + argmax selection over scored
-   candidates.
+4. **[DONE — 0011]** `attend()`: `Latent` enum (carries operands +
+   currency/side, since `decode` will only ever see the winning `Latent`,
+   not the original `State`) + 4 `try_*` gate functions (`Option<Latent>`
+   = "attention mask") + `into_iter().filter_map().max_by(total_cmp).map().unwrap_or()`.
+   Resolved lesson 10's cliffhanger for real: empty input now correctly
+   returns `Unknown` (every gate fails, only the always-present Unknown
+   candidate survives `filter_map` — no bias-only false win). Also built a
+   genuine two-candidate competition case (`"3x 20$"`: both `TotalCost` and
+   `Single` pass their gates, `TotalCost` wins purely on score, 6.07 vs
+   2.02, reusing Lesson 0010's verified numbers). New: slice pattern
+   `[v]`, `into_iter()` vs `iter()`, `filter_map`, `max_by`, `total_cmp`,
+   `unwrap_or`. All verified in a scratch crate (21 tests) before writing
+   the lesson.
 5. `decode()`: symbolic arithmetic on the `Latent` enum + `Answer`
    formatting (`fmt_num`, currency/unit rendering).
 6. The plausibility gate (`has_anchor` / `has_noise`) — "reject, don't
