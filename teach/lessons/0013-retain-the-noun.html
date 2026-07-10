@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lesson 0013 — Retaining the Noun in the Answer</title>
+<style>
+  :root {
+    --ink: #1b1d1f;
+    --sub: #5b6167;
+    --line: #e3e6e9;
+    --accent: #4263eb;
+    --accent-ink: #2f4bc4;
+    --accent-bg: #eef1fd;
+    --code-bg: #f4f4f5;
+    --good: #157a3d;
+    --good-bg: #eafaf0;
+    --bad: #b3261e;
+    --bad-bg: #fdecea;
+    --warn-bg: #fff8ec;
+    --warn-line: #f0dcae;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+    line-height: 1.6;
+    font-size: 16.5px;
+  }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.78rem;
+    color: var(--accent-ink);
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  h1 { font-size: 1.9rem; margin: 0 0 0.3rem; }
+  .tagline { color: var(--sub); font-size: 1.02rem; margin-top: 0; }
+  h2 {
+    font-size: 1.25rem;
+    margin-top: 2.6rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 2px solid var(--line);
+  }
+  h3 { font-size: 1.05rem; margin-top: 1.6rem; }
+  p { margin: 0.7rem 0; }
+  code {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    background: var(--code-bg);
+    padding: 0.1em 0.4em;
+    border-radius: 4px;
+    font-size: 0.88em;
+  }
+  pre {
+    background: var(--code-bg);
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    font-size: 0.87rem;
+    line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .callout {
+    background: var(--accent-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .callout strong { color: var(--accent-ink); }
+  .recap {
+    background: var(--good-bg);
+    border-left: 4px solid var(--good);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .milestone {
+    background: linear-gradient(135deg, var(--accent-bg), #fff);
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 1.1rem 1.3rem;
+    margin: 1.6rem 0;
+    font-size: 0.95rem;
+  }
+  .milestone strong { color: var(--accent-ink); }
+  .pipeline-mini {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+    margin: 1rem 0;
+  }
+  .pipeline-mini .here { background: var(--accent); color: #fff; padding: 0.15rem 0.5rem; border-radius: 6px; font-weight: 600; }
+  .pipeline-mini .dim { color: var(--sub); }
+  .pipeline-mini .arrow { color: var(--sub); }
+  table { border-collapse: collapse; width: 100%; margin: 0.9rem 0; font-size: 0.92rem; }
+  th, td { border: 1px solid var(--line); padding: 0.45rem 0.65rem; text-align: left; }
+  th { background: var(--code-bg); }
+  td code, th code { font-size: 0.85em; }
+  details {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    margin: 0.7rem 0;
+  }
+  details summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; }
+  details[open] summary { margin-bottom: 0.5rem; }
+  .checklist { list-style: none; padding: 0; margin: 1rem 0; }
+  .checklist li {
+    padding: 0.5rem 0.7rem 0.5rem 2.1rem;
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.95rem;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li::before {
+    content: "";
+    position: absolute;
+    left: 0.4rem;
+    top: 0.65rem;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--sub);
+    border-radius: 4px;
+  }
+  .quiz {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.1rem 1.2rem 1.3rem;
+    margin: 1.4rem 0;
+  }
+  .quiz .q-title { font-weight: 600; margin-bottom: 0.7rem; }
+  .quiz .options { display: flex; flex-direction: column; gap: 0.5rem; }
+  .quiz .option {
+    text-align: left;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.92rem;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--ink);
+  }
+  .quiz .option:hover:not(:disabled) { border-color: var(--accent); }
+  .quiz .option:disabled { cursor: default; }
+  .quiz .option.correct { background: var(--good-bg); border-color: var(--good); }
+  .quiz .option.incorrect { background: var(--bad-bg); border-color: var(--bad); }
+  .quiz .explain {
+    display: none;
+    margin-top: 0.8rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 8px;
+    background: var(--code-bg);
+    font-size: 0.9rem;
+  }
+  .quiz .explain.show { display: block; }
+  .quiz .explain .verdict { font-weight: 700; }
+  .quiz .explain .verdict.good-text { color: var(--good); }
+  .quiz .explain .verdict.bad-text { color: var(--bad); }
+  .ask-teacher {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-line);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.92rem;
+    margin: 1.4rem 0;
+  }
+  .cmd {
+    background: #1b1d1f;
+    color: #eee;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+  }
+  .repl {
+    background: #1b1d1f;
+    color: #d8e8d8;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+    line-height: 1.6;
+  }
+  .repl .in { color: #7dd3fc; }
+  .repl .out { color: #fff; }
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.3rem;
+    border-top: 1px solid var(--line);
+    color: var(--sub);
+    font-size: 0.85rem;
+  }
+  a { color: var(--accent-ink); }
+</style>
+</head>
+<body>
+
+<div class="eyebrow">Lesson 0013 · Milestone C — Vocabulary Growth (case study 1 of 2)</div>
+<h1>Retaining the Noun in the Answer</h1>
+<p class="tagline"><code>"2 dogs - 1 dog"</code> currently answers <code>"difference is 1"</code>. It should say <code>"difference is 1 dog"</code>.</p>
+
+<div class="recap">
+  <strong>Where you left off:</strong> Milestone B is genuinely complete —
+  <code>Calculator::parse</code> runs <code>tokenize → embed → attend →
+  decode</code> end-to-end and produces real <code>Answer</code>s. This is
+  the first lesson of Milestone C: extending that working engine, rather
+  than building new pipeline stages.
+</div>
+
+<div class="callout">
+  <strong>Why this matters:</strong> the reference repo's own
+  <code>.plans/</code> directory is a real engineering log — short docs
+  written by its author *before* touching code, describing a bug, a scope,
+  a task list, and constraints to honor. Reading one and re-deriving the
+  fix yourself (trimmed to your own engine's current vocabulary) is exactly
+  what <code>MISSION.md</code> means by "can open any <code>.plans/*.md</code>
+  file and explain why that step was taken" — except this time you're not
+  just explaining it, you're the one making the call on what to keep and
+  what to trim.
+</div>
+
+<div class="pipeline-mini">
+  <span class="dim">tokenize</span>
+  <span class="arrow">→</span>
+  <span class="here">embed (extended)</span>
+  <span class="arrow">→</span>
+  <span class="dim">attend</span>
+  <span class="arrow">→</span>
+  <span class="dim">decode</span>
+  <span class="arrow">→</span>
+  <span class="here">Answer (extended)</span>
+</div>
+
+<h2>0. First, two lines of cleanup</h2>
+<p>
+  Two cosmetic typos have been sitting in <code>src/transformer.rs</code>
+  since Lesson 0011: the function <code>attend</code> is spelled
+  <code>attent</code>, and <code>Latent::Unknown</code> is spelled
+  <code>Latent::Unknow</code> — and, same mistake, <code>ParseError::Unknow</code>
+  is missing an <code>n</code> too. Purely naming, nothing behavioral. Since
+  this lesson is about to touch every one of those names anyway (the new
+  code in <code>Calculator::parse</code> calls <code>attend</code>, and
+  <code>decode</code> already matches on <code>Latent::Unknown</code>), now
+  is the natural moment: rename all three (find-and-replace is fine —
+  there's no logic change, just spelling), then run <code>cargo test</code>
+  and confirm all 25 tests are still green before moving on.
+</p>
+<div class="cmd">cargo test</div>
+
+<h2>1. Reading the plan: <code>.plans/02-retain-noun.md</code></h2>
+<p>
+  The reference repo's own plan doc opens with a transcript bug:
+  <code>"I have 2 dogs and one dog is dead."</code> returned
+  <code>"difference is 1"</code> — correct number, but it drops the subject.
+  It should say <code>"difference is 1 dog"</code>. The plan's fix (in
+  <em>their</em> <code>src/transformer.rs</code>) adds an
+  <code>Answer.unit: Option&lt;String&gt;</code> field, a
+  <code>State.units: Vec&lt;String&gt;</code> collection, and a
+  <code>pick_noun</code> helper that singularizes when the result is
+  exactly <code>1</code>.
+</p>
+<p>
+  One trim for <em>your</em> version, matching the "scope to built
+  vocabulary" rule from every earlier lesson: the reference repo already
+  has a keyword vocabulary (math words like <code>tax</code>,
+  <code>vat</code>) that a noun must avoid colliding with. You don't have
+  that yet (it's the <em>next</em> case study,
+  <code>.plans/01-percent-on-bare-numbers.md</code>) — so "is this word a
+  noun" simplifies to "is it alphabetic, and not already a count-unit word
+  like <code>times</code>/<code>copies</code>."
+</p>
+<p>
+  What's <em>not</em> trimmed: <code>pick_noun</code>'s search across
+  collected nouns. It's tempting to simplify "which noun wins" down to
+  "always the first one collected" — but the plan doc's actual headline
+  claim is <em>"word order does not decide singular vs. plural — value
+  does."</em> <code>"1 dog + 4 dogs"</code> collects
+  <code>["dog", "dogs"]</code>, in that order, but the sum is <code>5</code>
+  — a first-noun-only rule would wrongly print <code>"dog"</code>. Section
+  4 builds the real search, matching the reference implementation exactly.
+</p>
+<p>
+  Full source, if you want to see it directly:
+  <a href="https://github.com/lidm0707/latent-calculator/blob/main/.plans/02-retain-noun.md">.plans/02-retain-noun.md</a> ·
+  <a href="https://github.com/lidm0707/latent-calculator/blob/main/src/transformer.rs">src/transformer.rs</a>
+</p>
+
+<h2>2. Why <code>Vec&lt;String&gt;</code>, not <code>Vec&lt;&amp;str&gt;</code></h2>
+<p>
+  <code>Token::Word(&amp;'a str)</code> (Lesson 0002) <em>borrows</em> from
+  the input string — cheap, but the token can't outlive the input it points
+  into. <code>State</code> currently has no lifetime parameter at all; it's
+  built and consumed entirely inside one <code>embed</code>/<code>parse</code>
+  call, so it's never had to borrow anything, only copy small
+  <code>f64</code>/<code>enum</code> values.
+</p>
+<p>
+  A noun breaks that. Trace where it ends up: <code>State.units</code> →
+  <code>pick_noun</code> → <code>Answer.unit</code> — and
+  <code>Answer</code> is the value <code>Calculator::parse</code>
+  <strong>returns to the caller</strong>, after <code>tokens</code> (and
+  the <code>&amp;str</code> it borrowed from) have already gone out of
+  scope. This is Lesson 0002's exact rule, concretely: you cannot return a
+  reference to data that's about to be dropped. <code>Answer.unit</code>
+  <em>must</em> own its <code>String</code>, full stop — so
+  <code>State.units</code> owns one too, rather than adding a lifetime
+  parameter to <code>State</code> just to defer the copy by one step.
+</p>
+
+<h2>3. Spotting a noun in <code>embed</code></h2>
+<p>
+  The <code>Number</code> arm already does two lookaheads at
+  <code>tokens.get(i + 1)</code>: one for <code>Times</code>, one for a
+  count-unit <code>Word</code> (<code>"3 copies"</code>). A noun is a third
+  case, checked <em>after</em> those two — same shape, different outcome:
+</p>
+<pre><code>fn is_count_noun(s: &str) -> bool {
+    !s.is_empty() && s.chars().all(|c| c.is_alphabetic())
+}</code></pre>
+<pre><code>if let Some(Token::Word(w)) = next {
+    if is_count_unit(w) {
+        s.quantities.push(*n);
+        i += 2;
+        continue;
+    }
+
+    if is_count_noun(w) {
+        s.numbers.push(*n);
+        s.units.push((*w).to_string());
+        i += 2;
+        continue;
+    }
+}</code></pre>
+<p>
+  Look closely at what differs from the count-unit branch just above it:
+  count-unit pushes <code>*n</code> into <code>s.quantities</code> — the
+  number is <em>reclassified</em>, not an arithmetic operand anymore
+  (<code>"3 copies"</code> alone has no numbers, no ops, nothing to
+  compute). The noun branch pushes <code>*n</code> into <code>s.numbers</code>
+  — same as the plain fallthrough case — <em>and additionally</em> records
+  <code>w</code>. The number is still exactly as much an arithmetic operand
+  as before; the noun is extra metadata riding along for the final
+  sentence, not a reclassification.
+</p>
+<p>
+  <code>(*w).to_string()</code> is the borrow-to-owned conversion from
+  section 2: <code>w</code> is <code>&amp;&amp;str</code> here (a reference
+  from the <code>if let</code> pattern into a reference from
+  <code>tokens.get</code>), <code>*w</code> derefs one layer to
+  <code>&amp;str</code>, and <code>.to_string()</code> allocates an owned
+  copy.
+</p>
+
+<h2>4. Choosing which noun wins: <code>pick_noun</code></h2>
+<p>
+  The naive version — always take <code>units[0]</code> — fails on
+  <code>"1 dog + 4 dogs"</code>: the singular form was collected first, but
+  the sum is <code>5</code>, so the sentence needs the plural. Fix: search
+  <code>units</code> for a candidate whose "ends with <code>s</code>"-ness
+  already matches what the value calls for, and only fall back to the
+  first one if nothing matches.
+</p>
+<pre><code>fn pick_noun(units: &[String], value: f64) -> Option&lt;String&gt; {
+    let singular = value == 1.0;
+    let preferred = units
+        .iter()
+        .find(|u| singular != u.ends_with('s'))
+        .or_else(|| units.first())?;
+
+    if singular && preferred.ends_with('s') && preferred.len() > 1 {
+        Some(preferred[..preferred.len() - 1].to_string())
+    } else {
+        Some(preferred.clone())
+    }
+}</code></pre>
+<p>
+  <code>singular != u.ends_with('s')</code> is a compact way to write "these
+  two booleans disagree" — which is exactly "this candidate's form matches
+  what we want": when <code>singular</code> is <code>true</code>, it's
+  <code>true</code> only for a <code>u</code> that does <em>not</em> end in
+  <code>s</code> (already singular); when <code>singular</code> is
+  <code>false</code>, it's <code>true</code> only for a <code>u</code> that
+  <em>does</em> end in <code>s</code> (already plural). <code>Iterator::find</code>
+  (Lesson 0007) returns the first element satisfying that, or
+  <code>None</code> — then <code>.or_else(|| units.first())</code>
+  (a new combinator: like <code>unwrap_or</code>, but the fallback is
+  itself an <code>Option</code>-returning closure, not a plain value)
+  supplies <em>some</em> noun anyway if no candidate was already in the
+  right form. The final <code>?</code> only fires when <code>units</code>
+  is empty entirely (no noun in the input at all — e.g. <code>"5 + 3"</code>).
+</p>
+<p>
+  Once <code>preferred</code> is chosen, it still might be the wrong form
+  (the fallback case — nothing matched). Only then does stripping kick in:
+  if we want singular and what we've got still ends in <code>s</code>,
+  strip it (<code>strip_suffix</code>-style trailing-byte slicing, guarded
+  by <code>len() > 1</code> so a bare <code>"s"</code> noun can't be
+  stripped down to an empty string). Notice the reference repo never
+  pluralizes the reverse case (wanting plural, stuck with a singular
+  fallback) — it just returns it as-is. That's a real, deliberate asymmetry
+  in the source, not something trimmed away here.
+</p>
+<p>
+  Comparing an <code>f64</code> with <code>== 1.0</code> directly is
+  normally the kind of thing to be suspicious of (Lesson 0010's aside on
+  float equality) — but every value that reaches <code>pick_noun</code> here
+  comes from adding/subtracting small whole-number <code>f64</code>
+  literals (<code>2.0 - 1.0</code>), which IEEE-754 always computes
+  exactly. There's no accumulated rounding error to worry about at this
+  specific call site.
+</p>
+
+<h2>5. Threading it through <code>Answer</code></h2>
+<pre><code>#[derive(Debug, Clone, PartialEq)]
+pub struct Answer {
+    pub value: f64,
+    pub label: &'static str,
+    pub currency: Option&lt;Currency&gt;,
+    pub side: CurrencySide,
+    pub unit: Option&lt;String&gt;,
+}
+
+impl Answer {
+    pub fn to_sentence(&self) -> String {
+        let num = fmt_num(self.value);
+        let core = match (self.currency, self.side) {
+            (Some(cur), CurrencySide::Suffix) => format!("{}{}", num, cur.symbol()),
+            (Some(cur), CurrencySide::Prefix) => format!("{}{}", cur.symbol(), num),
+            (None, _) => num,
+        };
+
+        match &self.unit {
+            Some(u) => format!("{} is {} {}", self.label, core, u),
+            None => format!("{} is {}", self.label, core),
+        }
+    }
+}</code></pre>
+<p>
+  And in <code>Calculator::parse</code>, one new argument computed from
+  <code>state</code> (still in scope — <code>decode</code> only borrowed
+  <code>latent</code>, it never consumed <code>state</code>):
+</p>
+<pre><code>Some((value, label, currency, side)) => Ok(Answer {
+    value,
+    label,
+    currency,
+    side,
+    unit: pick_noun(&state.units, value),
+}),</code></pre>
+
+<h2>6. Your task</h2>
+<h3>Spec</h3>
+<table>
+  <tr><th>Input</th><th>Output sentence</th><th>Why</th></tr>
+  <tr><td><code>"2 dogs - 1 dog"</code></td><td><code>"difference is 1 dog"</code></td><td>value is 1 → singularized</td></tr>
+  <tr><td><code>"5 dogs + 3 dogs"</code></td><td><code>"sum is 8 dogs"</code></td><td>value is 8 → kept as collected</td></tr>
+  <tr><td><code>"3 dogs"</code></td><td><code>"result is 3 dogs"</code></td><td>Single, not Arith — noun still threads through</td></tr>
+  <tr><td><code>"5 + 3"</code></td><td><code>"sum is 8"</code></td><td>no noun collected → unit stays None (no regression)</td></tr>
+  <tr><td><code>"3x 20$"</code></td><td><code>"total is 60$"</code></td><td>quantity/currency path never touches the noun branch (no regression)</td></tr>
+  <tr><td><code>"1 dog + 4 dogs"</code></td><td><code>"sum is 5 dogs"</code></td><td>singular collected <em>first</em>, but value is 5 → <code>pick_noun</code> must search past it to find <code>"dogs"</code></td></tr>
+</table>
+
+<h3>Skeleton</h3>
+<pre><code>#[derive(Debug, Default, PartialEq)]
+struct State {
+    // ...existing fields...
+    units: Vec&lt;String&gt;,  // TODO: add this field
+}
+
+fn is_count_noun(s: &str) -> bool {
+    // TODO -- see section 3
+}
+
+fn pick_noun(units: &[String], value: f64) -> Option&lt;String&gt; {
+    // TODO -- see section 4
+}
+
+fn embed(tokens: &[Token&lt;'_&gt;]) -> State {
+    // ...existing code...
+    // TODO: inside the Number arm's `if let Some(Token::Word(w)) = next` block,
+    //       add the is_count_noun branch AFTER the existing is_count_unit check
+    //       -- see section 3 for exactly why the order matters.
+}
+
+pub struct Answer {
+    // ...existing fields...
+    pub unit: Option&lt;String&gt;,  // TODO: add this field
+}
+
+impl Answer {
+    pub fn to_sentence(&self) -> String {
+        // TODO: match on &self.unit, append " {u}" when Some -- see section 5
+    }
+}
+
+impl Calculator {
+    pub fn parse(input: &str) -> Result&lt;Answer, ParseError&gt; {
+        // TODO: thread pick_noun(&state.units, value) into the Answer -- see section 5
+    }
+}</code></pre>
+
+<h3>Definition of done</h3>
+<ul class="checklist">
+  <li>Typo cleanup from section 0 done first (<code>attend</code>, <code>Latent::Unknown</code>, <code>ParseError::Unknown</code>).</li>
+  <li><code>State.units: Vec&lt;String&gt;</code>, <code>is_count_noun</code>, and the new <code>embed</code> branch implemented.</li>
+  <li><code>pick_noun</code> implemented exactly to section 4's spec.</li>
+  <li><code>Answer.unit</code>, <code>to_sentence</code>, and <code>Calculator::parse</code> updated to thread it through.</li>
+  <li>Tests cover every row of the spec table above, including both no-regression rows.</li>
+  <li>A test exercises <code>embed</code> directly (not just <code>Calculator::parse</code>) to confirm <code>units</code> is populated correctly, and that <code>"3 times 4"</code> / <code>"3 copies"</code> still embed exactly as they did in Lesson 0008 (this is the regression the ordering in section 3 exists to prevent).</li>
+  <li><code>cargo test</code> is green.</li>
+</ul>
+<div class="cmd">cargo test</div>
+
+<details>
+<summary>Hint: my test for "3 copies" broke after adding the noun branch</summary>
+<p>
+  That means <code>is_count_noun</code> is being checked before (or
+  instead of) <code>is_count_unit</code> — <code>"copies"</code> is
+  alphabetic, so your new branch would happily claim it as a noun if it
+  runs first, and <code>3</code> would wrongly land in <code>numbers</code>
+  instead of <code>quantities</code>. Re-check the nesting: the
+  <code>is_count_noun</code> check must be a second <code>if</code> <em>inside</em>
+  the same <code>if let Some(Token::Word(w)) = next</code> block, after the
+  existing <code>is_count_unit</code> block's <code>continue</code>, not a
+  separate top-level check.
+</p>
+</details>
+
+<div class="ask-teacher">
+  If a sentence prints the unit twice, or with a stray extra space, check
+  <code>to_sentence</code>'s two match arms carefully — it's easy to
+  accidentally fall through to a shared <code>format!</code> call that
+  always appends a trailing space even when <code>unit</code> is
+  <code>None</code>. The two arms should produce genuinely different format
+  strings, not the same one with an empty string spliced in.
+</div>
+
+<h2>7. Check your understanding</h2>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q1. Why does State.units need Vec&lt;String&gt; (owned) instead of Vec&lt;&amp;'a str&gt; (borrowed, like Token::Word)?</div>
+  <div class="options">
+    <button class="option" data-correct="false">Vec can only ever hold owned types in Rust, never references</button>
+    <button class="option" data-correct="true">The noun's final destination is Answer, which Calculator::parse returns to the caller after the input &str (and the tokens borrowing from it) have already gone out of scope -- a returned value can't hold a reference to data that no longer exists</button>
+    <button class="option" data-correct="false">String is faster to compare than &str, which matters for pick_noun's search</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p><code>Vec&lt;&amp;str&gt;</code> is completely legal Rust in general —
+    the real constraint here is where the noun ends up. It has to survive
+    past the point where the input string itself is gone, so it must be
+    owned by the time it reaches <code>Answer</code>.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q2. Why must the is_count_noun check come after the is_count_unit check in embed's Number arm, not before?</div>
+  <div class="options">
+    <button class="option" data-correct="false">Order doesn't matter -- Rust always evaluates match arms in the order that produces the correct result</button>
+    <button class="option" data-correct="true">is_count_noun's simplified check ("alphabetic, not already a count-unit") would otherwise misclassify a word like "copies" as a noun instead of a count-unit, silently breaking "3 copies" -- the existing branch must get first refusal</button>
+    <button class="option" data-correct="false">is_count_unit is faster to check, so it should run first purely for performance</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>This is exactly the regression the "no regression" test row and the
+    hint above exist to catch: <code>"copies"</code> genuinely is alphabetic,
+    so without the ordering, it would pass <code>is_count_noun</code> just
+    as happily as it fails to be excluded by a check that never ran.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q3. In embed's new noun branch, why does the number still get pushed to s.numbers (unlike the count-unit branch, which pushes to s.quantities instead)?</div>
+  <div class="options">
+    <button class="option" data-correct="true">A noun doesn't change what kind of value the number is -- it's still a real arithmetic operand ("2 dogs - 1 dog" needs both 2 and 1 in numbers for try_arith to work) -- the noun is just extra metadata riding along for the sentence, not a reclassification</button>
+    <button class="option" data-correct="false">It's a mistake -- both branches should push to quantities for consistency</button>
+    <button class="option" data-correct="false">s.numbers and s.quantities are actually the same field under a different name</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p><code>"3 copies"</code> alone has no arithmetic meaning -- it's a
+    bare quantity, hence <code>quantities</code>. <code>"2 dogs - 1 dog"</code>
+    is a real subtraction -- <code>2</code> and <code>1</code> both need to
+    stay in <code>numbers</code> for <code>try_arith</code> to fire at all.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q4. For "1 dog + 4 dogs", why does pick_noun return "dogs" even though "dog" was collected first?</div>
+  <div class="options">
+    <button class="option" data-correct="false">It doesn't -- this input would actually produce "sum is 5 dog", which is a known limitation</button>
+    <button class="option" data-correct="true">pick_noun searches the whole units list with find for a candidate whose ends_with('s') already matches the desired grammatical number (plural, since value is 5) -- it only falls back to the first element if nothing in the list already matches, so "dogs" (found later) wins over "dog" (found first)</button>
+    <button class="option" data-correct="false">Rust's Vec always sorts strings alphabetically before find runs, so "dogs" happens to come before "dog"</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>This is the plan doc's actual headline claim, made concrete: <code>find(|u| singular != u.ends_with('s'))</code>
+    scans in order and returns the first element satisfying the grammatical
+    -match condition -- position in the input has nothing to do with it.
+    Only when <em>no</em> element matches does <code>.or_else(|| units.first())</code>
+    fall back to raw first-collected order.</p>
+  </div>
+</div>
+
+<h2>What's next</h2>
+<p>
+  The next Milestone C case study is <code>.plans/01-percent-on-bare-numbers.md</code>
+  — tax/vat/discount phrasing like <code>"10 tax 7%"</code> that needs a
+  small keyword vocabulary (<code>"tax"</code>, <code>"vat"</code>,
+  <code>"discount"</code> as anchors) and number recovery from glued or
+  comma-separated words. It's a bigger lesson than this one — recognizing a
+  keyword is new territory, not a variation on something you've already
+  built. After that, the recursive-descent parser (<code>expr.rs</code>),
+  the LaTeX preprocessor (<code>latex.rs</code>), and the numeric-limit
+  capstone are all still there, entirely at your pace. Let your teacher
+  know when you're ready for the next one.
+</p>
+
+<footer>
+  Reference docs: <code>../reference/rust-syntax-cheatsheet.html</code> ·
+  <code>../reference/latcal-pipeline-map.html</code><br>
+  Source of truth: <a href="https://github.com/lidm0707/latent-calculator/blob/main/.plans/02-retain-noun.md">github.com/lidm0707/latent-calculator — .plans/02-retain-noun.md</a>
+</footer>
+
+<script>
+document.querySelectorAll('[data-quiz]').forEach(function (quiz) {
+  var options = quiz.querySelectorAll('.option');
+  var explain = quiz.querySelector('.explain');
+  var verdict = quiz.querySelector('.verdict');
+  options.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var isCorrect = btn.getAttribute('data-correct') === 'true';
+      options.forEach(function (b) { b.disabled = true; });
+      btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+      if (!isCorrect) {
+        options.forEach(function (b) {
+          if (b.getAttribute('data-correct') === 'true') b.classList.add('correct');
+        });
+      }
+      verdict.textContent = isCorrect ? 'Correct.' : 'Not quite.';
+      verdict.className = 'verdict ' + (isCorrect ? 'good-text' : 'bad-text');
+      explain.classList.add('show');
+    });
+  });
+});
+</script>
+
+</body>
+</html>

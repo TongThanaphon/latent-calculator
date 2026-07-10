@@ -20,6 +20,7 @@ struct State {
     has_percent: bool,
     currency: Option<Currency>,
     side: CurrencySide,
+    units: Vec<String>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -67,7 +68,7 @@ enum Latent {
         currency: Option<Currency>,
         side: CurrencySide,
     },
-    Unknow,
+    Unknown,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -76,6 +77,7 @@ pub struct Answer {
     pub label: &'static str,
     pub currency: Option<Currency>,
     pub side: CurrencySide,
+    pub units: Option<String>,
 }
 
 impl Answer {
@@ -87,7 +89,10 @@ impl Answer {
             (None, _) => num,
         };
 
-        format!("{} is {}", self.label, core)
+        match &self.units {
+            Some(u) => format!("{} is {} {}", self.label, core, u),
+            None => format!("{} is {}", self.label, core),
+        }
     }
 }
 
@@ -102,7 +107,7 @@ impl Calculator {
     pub fn parse(input: &str) -> Result<Answer, ParseError> {
         let tokens = tokenize(input);
         let state = embed(&tokens);
-        let latent = attent(&state);
+        let latent = attennd(&state);
 
         match decode(&latent) {
             Some((value, label, currency, side)) => Ok(Answer {
@@ -110,6 +115,7 @@ impl Calculator {
                 label,
                 currency,
                 side,
+                units: pick_noun(&state.units, value),
             }),
             None => Err(ParseError::Unknow),
         }
@@ -152,6 +158,14 @@ fn embed(tokens: &[Token<'_>]) -> State {
                 if let Some(Token::Word(w)) = next {
                     if is_count_unit(w) {
                         s.quantities.push(*n);
+                        i += 2;
+
+                        continue;
+                    }
+
+                    if is_count_noun(w) {
+                        s.numbers.push(*n);
+                        s.units.push((*w).to_string());
                         i += 2;
 
                         continue;
@@ -222,14 +236,14 @@ fn score(class: OpClass, phi: &[f64; N_FEATURES]) -> f64 {
         .sum()
 }
 
-fn attent(s: &State) -> Latent {
+fn attennd(s: &State) -> Latent {
     let phi = features(s);
     let candidates: [(OpClass, Option<Latent>); N_CLASSES] = [
         (OpClass::PercentOf, try_percent_of(s)),
         (OpClass::TotalCost, try_total_cost(s)),
         (OpClass::Arith, try_arith(s)),
         (OpClass::Single, try_single(s)),
-        (OpClass::Unknown, Some(Latent::Unknow)),
+        (OpClass::Unknown, Some(Latent::Unknown)),
     ];
 
     candidates
@@ -237,7 +251,7 @@ fn attent(s: &State) -> Latent {
         .filter_map(|(c, opt)| opt.map(|l| (c, l)))
         .max_by(|(ca, _), (cb, _)| score(*ca, &phi).total_cmp(&score(*cb, &phi)))
         .map(|(_, l)| l)
-        .unwrap_or(Latent::Unknow)
+        .unwrap_or(Latent::Unknown)
 }
 
 fn try_percent_of(s: &State) -> Option<Latent> {
@@ -345,7 +359,25 @@ fn decode(l: &Latent) -> Option<(f64, &'static str, Option<Currency>, CurrencySi
             currency,
             side,
         } => Some((*value, "result", *currency, *side)),
-        Latent::Unknow => None,
+        Latent::Unknown => None,
+    }
+}
+
+fn is_count_noun(s: &str) -> bool {
+    !s.is_empty() && s.chars().all(|c| c.is_alphabetic())
+}
+
+fn pick_noun(units: &[String], value: f64) -> Option<String> {
+    let sigular = value == 1.0;
+    let preferred = units
+        .iter()
+        .find(|u| sigular != u.ends_with('s'))
+        .or_else(|| units.first())?;
+
+    if sigular && preferred.ends_with('s') && preferred.len() > 1 {
+        Some(preferred[..preferred.len() - 1].to_string())
+    } else {
+        Some(preferred.clone())
     }
 }
 
@@ -451,9 +483,9 @@ mod tests {
     }
 
     #[test]
-    fn attent_happy_path() {
+    fn attennd_happy_path() {
         assert_eq!(
-            attent(&embed(&tokenize("5 + 3"))),
+            attennd(&embed(&tokenize("5 + 3"))),
             Latent::Arith {
                 op: ArithOp::Add,
                 values: vec![5.0, 3.0],
@@ -464,20 +496,58 @@ mod tests {
     }
 
     #[test]
-    fn attent_empty_input() {
-        assert_eq!(attent(&embed(&tokenize(""))), Latent::Unknow);
+    fn attennd_empty_input() {
+        assert_eq!(attennd(&embed(&tokenize(""))), Latent::Unknown);
     }
 
     #[test]
-    fn attent_two_candidate() {
+    fn attennd_two_candidate() {
         assert_eq!(
-            attent(&embed(&tokenize("3x 20$"))),
+            attennd(&embed(&tokenize("3x 20$"))),
             Latent::TotalCost {
                 quantities: vec![3.0],
                 prices: vec![20.0],
                 currency: Currency::Dollar,
                 side: CurrencySide::Suffix
             }
+        );
+    }
+
+    #[test]
+    fn noun() {
+        assert_eq!(
+            embed(&tokenize("2 dogs - 1 dog")),
+            State {
+                numbers: vec![2.0, 1.0],
+                ops: vec![ArithOp::Sub],
+                units: vec!["dogs".to_owned(), "dog".to_owned()],
+                ..Default::default()
+            }
+        );
+
+        assert_eq!(
+            embed(&tokenize("2 dogs + 3 dogs")),
+            State {
+                numbers: vec![2.0, 3.0],
+                ops: vec![ArithOp::Add],
+                units: vec!["dogs".to_owned(), "dogs".to_owned()],
+                ..Default::default()
+            }
+        );
+
+        assert_eq!(
+            embed(&tokenize("1 dog + 3 dogs")),
+            State {
+                numbers: vec![1.0, 3.0],
+                ops: vec![ArithOp::Add],
+                units: vec!["dog".to_owned(), "dogs".to_owned()],
+                ..Default::default()
+            }
+        );
+
+        assert_eq!(
+            pick_noun(&["dogs".to_owned(), "dog".to_owned()], 2.0),
+            Some("dogs".to_string())
         );
     }
 }

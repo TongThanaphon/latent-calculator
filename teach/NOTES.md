@@ -141,8 +141,35 @@ corrections earlier in this file.
   the mission's stated success criteria.
 
 ### Milestone C — Extending the calculator (repo-plan-order case studies, later)
-10. Vocabulary growth as a read-and-extend exercise: reference repo
-    `.plans/01-percent-on-bare-numbers.md` and `.plans/02-retain-noun.md`.
+10. Vocabulary growth as a read-and-extend exercise, split into two lessons
+    — one plan doc each (course correction: originally listed as a single
+    roadmap item bundling both plans; split once the two turned out to be
+    meaningfully different in size — retain-noun is a variation on existing
+    `embed`/`Answer` scaffolding, percent-on-bare-numbers needs a new
+    "keyword vocabulary" concept — same "one thing per lesson" rule applied
+    throughout Milestone A):
+    1. **[PUBLISHED — 0013, not yet done]** `.plans/02-retain-noun.md` —
+       `State.units: Vec<String>` + `Answer.unit` + `pick_noun`. Trimmed:
+       no keyword-vocab collision check yet (not built until item 2 below)
+       — `is_count_noun` is just "alphabetic and not a count-unit." NOT
+       trimmed: `pick_noun`'s real `find`-based search across collected
+       nouns for one already in the right grammatical form (matches
+       `src/transformer.rs` in the reference repo exactly). An early draft
+       of this lesson wrongly simplified `pick_noun` to "always take the
+       first noun collected" — caught by `advisor()` before publishing,
+       since that silently breaks the plan doc's own headline claim
+       ("word order does not decide singular vs. plural — value does,"
+       e.g. `"1 dog + 4 dogs"` → `"sum is 5 dogs"`, which a first-noun-only
+       rule gets wrong). Fixed to match the reference algorithm and added a
+       word-order-independence test + spec row before shipping. Folded in
+       a gentle rename of the two known typos (`attent`→`attend`,
+       `Latent::Unknow`/`ParseError::Unknow`→`Unknown`) as a zero-content
+       warm-up, per the standing note in `learning-records/0012`. Verified
+       in a scratch crate: 37/37 tests green, `cargo clippy` clean.
+    2. `.plans/01-percent-on-bare-numbers.md` — tax/vat/discount as a small
+       keyword vocabulary, loose-number recovery from glued/comma-separated
+       words. Bigger lesson (new "keyword" concept, not a variation on
+       existing scaffolding) — build after 0013 is done.
 11. Recursive-descent parsing from scratch (new `expr.rs`): precedence
     climbing, parentheses, unary minus, self-gating lexer.
 12. Extending the grammar: power (`^`, right-assoc), implicit

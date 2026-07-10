@@ -2,7 +2,18 @@ mod tokenizer;
 mod transformer;
 
 fn main() {
-    let inputs = ["5 + 3", "4 times 2", "$20", "3x of $20", "20% 5", "Hello"];
+    let inputs = [
+        "5 + 3",
+        "4 times 2",
+        "$20",
+        "3x of $20",
+        "20% 5",
+        "Hello",
+        "2 dogs - 1 dog",
+        "3 dogs + 4 dogs",
+        "2 dogs",
+        "1 dog + 2 dogs",
+    ];
 
     for input in inputs {
         match transformer::Calculator::parse(input) {

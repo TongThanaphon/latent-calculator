@@ -508,6 +508,41 @@ format!("{snapped}")    // captured identifier, same as format!("{}", snapped)</
   <p>A struct with no fields at all — never constructed with data, used purely as a name to hang associated functions off of (<code>Name::function()</code>). An API-shape choice, not a technical requirement over a free function.</p>
 </div>
 
+<h2>From Lesson 0013 — retaining the noun</h2>
+
+<div class="entry">
+  <span class="term">owned <code>String</code> vs. borrowed <code>&amp;'a str</code></span>
+  <span class="from">Rust Book ch4</span>
+  <p>A field that must outlive the input it was read from (because it ends up in a value returned to the caller, after the input's borrow has ended) has to own its data. <code>Token::Word(&amp;'a str)</code> borrows because tokens never outlive the input; <code>State.units: Vec&lt;String&gt;</code> and <code>Answer.unit: Option&lt;String&gt;</code> own because they do.</p>
+</div>
+
+<div class="entry">
+  <span class="term"><code>(*w).to_string()</code> — deref then convert to owned</span>
+  <span class="from">std docs</span>
+  <p>Inside an <code>if let Some(Token::Word(w)) = next</code> pattern, <code>w</code> is <code>&amp;&amp;str</code> (a reference from the pattern into a reference from <code>slice::get</code>). <code>*w</code> derefs one layer to <code>&amp;str</code>; <code>.to_string()</code> allocates a fresh owned copy.</p>
+</div>
+
+<div class="entry">
+  <span class="term"><code>Iterator::find(predicate)</code></span>
+  <span class="from"><a href="https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.find">std docs</a></span>
+  <p>Returns the first element for which the closure is <code>true</code>, or <code>None</code> — reused from Lesson 0007's number-word lookup, here to find a noun already in the right grammatical form rather than just taking whichever was collected first.</p>
+<pre>units.iter().find(|u| singular != u.ends_with('s'))</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>Option::or_else(fallback_fn)</code></span>
+  <span class="from"><a href="https://doc.rust-lang.org/std/option/enum.Option.html#method.or_else">std docs</a></span>
+  <p>Like <code>unwrap_or</code> (Lesson 0011), but the fallback is itself a closure that <em>returns an <code>Option</code></em>, not a plain value — used when the fallback is another lookup (<code>units.first()</code>), not a constant.</p>
+<pre>units.iter().find(|u| ...).or_else(|| units.first())?  // find, else take the first, else bail</pre>
+</div>
+
+<div class="entry">
+  <span class="term">byte-slicing to drop the last character</span>
+  <span class="from">Rust Book ch4.3</span>
+  <p><code>&amp;s[..s.len() - 1]</code> slices off the final byte. Used here (guarded by <code>len() > 1</code> and an ASCII <code>'s'</code>, so it's safe) instead of <code>strip_suffix('s')</code> because the reference implementation only strips when it already knows, from the surrounding <code>if</code>, that the string ends in <code>'s'</code> — no need to re-check with a method built for the case where it might not.</p>
+<pre>preferred[..preferred.len() - 1].to_string()  // "dogs" -> "dog"</pre>
+</div>
+
 <footer style="margin-top:3rem; color:var(--sub); font-size:0.82rem; border-top:1px solid var(--line); padding-top:1rem;">
   See also <code>../reference/latcal-pipeline-map.html</code> for the architecture this syntax is building toward.
 </footer>
