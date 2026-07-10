@@ -110,11 +110,35 @@ deferred decisions get resolved.
    `[v]`, `into_iter()` vs `iter()`, `filter_map`, `max_by`, `total_cmp`,
    `unwrap_or`. All verified in a scratch crate (21 tests) before writing
    the lesson.
-5. `decode()`: symbolic arithmetic on the `Latent` enum + `Answer`
-   formatting (`fmt_num`, currency/unit rendering).
-6. The plausibility gate (`has_anchor` / `has_noise`) — "reject, don't
-   guess" as an explicit design principle, and why it has to run *before*
-   attention, not after.
+5. **[DONE — 0012]** `decode()` (+ `apply`/`fold`/`label_of`) + `Answer`
+   (`pub struct`, first one authored) + `fmt_num` (float-noise snapping,
+   `.fract()`) + `Calculator`/`Calculator::parse`/`ParseError` — the full
+   pipeline wired end to end for the first time. `main.rs` updated to
+   actually run it; every output line verified against real `cargo test`
+   output before publishing. New: `split_first`, `fold` (the general
+   primitive `.sum()` sits on top of), tuple-of-two match, `format!` +
+   captured identifiers, unit struct. Framed decode as the "symbolic" half
+   completing the "neuro" half (embed/attend) — literally why the mission
+   is called neuro-symbolic.
+
+**Milestone B declared complete as of Lesson 0012** — re-scoped: the
+plausibility gate (formerly step 6 here) turned out not to be required for
+"the core engine is built and understood" (MISSION.md's success criteria
+don't mention it), so it's been moved below as an optional Milestone B
+addendum rather than a blocker. This is a correction worth being explicit
+about, same as the embed-vs-vectors-ordering and lookahead-in-tokenize
+corrections earlier in this file.
+
+### Optional Milestone B addendum (not required to call B "done")
+- The plausibility gate (`has_anchor` / `has_noise`) — "reject, don't
+  guess" as an explicit design principle: today, `Calculator::parse` on
+  pure noise (no math signal at all) still tries to compute *something*
+  via `Latent::Unknown` → `Err(ParseError::Unknown)`, which is honest but
+  undifferentiated from "this looked like math but couldn't be solved."
+  The real gate distinguishes "not math at all" (`NotMath`) from "tried
+  and failed" (`Unknown`) *before* the tokenizer/embed path fully commits.
+  Worth building if/when the user wants that distinction; not required for
+  the mission's stated success criteria.
 
 ### Milestone C — Extending the calculator (repo-plan-order case studies, later)
 10. Vocabulary growth as a read-and-extend exercise: reference repo

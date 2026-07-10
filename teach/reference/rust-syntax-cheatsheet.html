@@ -462,6 +462,52 @@ f[Feature::HasPrice as usize] = 1.0;</pre>
   <p>Unwraps <code>Some(v)</code> to <code>v</code>; returns <code>default</code> for <code>None</code>. Worth writing explicitly even when you can reason the <code>None</code> branch is unreachable — the type still requires handling it.</p>
 </div>
 
+<h2>From Lesson 0012 — decode() and Answer</h2>
+
+<div class="entry">
+  <span class="term"><code>slice::split_first()</code></span>
+  <span class="from"><a href="https://doc.rust-lang.org/std/primitive.slice.html#method.split_first">std docs</a></span>
+  <p>Returns <code>Option&lt;(&T, &[T])&gt;</code> — the first element and a slice of the rest, or <code>None</code> for an empty slice.</p>
+</div>
+
+<div class="entry">
+  <span class="term"><code>Iterator::fold(init, f)</code></span>
+  <span class="from"><a href="https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.fold">std docs</a></span>
+  <p>The general "combine everything into one value" primitive. Starts with <code>init</code>; for each item, replaces the running value with <code>f(running, item)</code>. <code>.sum()</code> is just <code>fold(0, |a,b| a+b)</code> — fold can express any combining operation, not only addition.</p>
+<pre>rest.iter().fold(*first, |acc, x| acc - x)  // left-to-right subtraction</pre>
+</div>
+
+<div class="entry">
+  <span class="term">matching a tuple of multiple values</span>
+  <span class="from">Rust Book ch6.2</span>
+  <p><code>match</code> can pattern-match a tuple built from several expressions at once — each arm's pattern must satisfy every element simultaneously.</p>
+<pre>match (self.currency, self.side) {
+    (Some(cur), CurrencySide::Prefix) => /* both true */,
+    (None, _) => /* currency absent, side irrelevant */,
+    _ => /* ... */
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>format!</code> and captured identifiers</span>
+  <span class="from">Rust Book ch8.2 / std docs</span>
+  <p>Like <code>println!</code>, but returns a <code>String</code> instead of printing. Since Rust 2021, a bare variable name inside <code>{}</code> is shorthand for passing it as an argument.</p>
+<pre>format!("{}{}", a, b)   // positional
+format!("{snapped}")    // captured identifier, same as format!("{}", snapped)</pre>
+</div>
+
+<div class="entry">
+  <span class="term"><code>f64::fract()</code></span>
+  <span class="from">std docs</span>
+  <p>Returns the fractional part of a float — <code>0.0</code> for a whole number. Common check before deciding whether to format as an integer.</p>
+</div>
+
+<div class="entry">
+  <span class="term">unit struct — <code>struct Name;</code></span>
+  <span class="from">Rust Book ch5.1</span>
+  <p>A struct with no fields at all — never constructed with data, used purely as a name to hang associated functions off of (<code>Name::function()</code>). An API-shape choice, not a technical requirement over a free function.</p>
+</div>
+
 <footer style="margin-top:3rem; color:var(--sub); font-size:0.82rem; border-top:1px solid var(--line); padding-top:1rem;">
   See also <code>../reference/latcal-pipeline-map.html</code> for the architecture this syntax is building toward.
 </footer>

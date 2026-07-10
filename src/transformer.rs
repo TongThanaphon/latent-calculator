@@ -1,4 +1,4 @@
-use crate::tokenizer::{ArithOp, Currency, CurrencySide, Token, is_count_unit};
+use crate::tokenizer::{ArithOp, Currency, CurrencySide, Token, is_count_unit, tokenize};
 
 const N_FEATURES: usize = 9;
 const N_CLASSES: usize = 5;
@@ -68,6 +68,62 @@ enum Latent {
         side: CurrencySide,
     },
     Unknow,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Answer {
+    pub value: f64,
+    pub label: &'static str,
+    pub currency: Option<Currency>,
+    pub side: CurrencySide,
+}
+
+impl Answer {
+    pub fn to_sentence(&self) -> String {
+        let num = fmt_num(self.value);
+        let core = match (self.currency, self.side) {
+            (Some(cur), CurrencySide::Suffix) => format!("{}{}", num, cur.symbol()),
+            (Some(cur), CurrencySide::Prefix) => format!("{}{}", cur.symbol(), num),
+            (None, _) => num,
+        };
+
+        format!("{} is {}", self.label, core)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParseError {
+    Unknow,
+}
+
+pub struct Calculator;
+
+impl Calculator {
+    pub fn parse(input: &str) -> Result<Answer, ParseError> {
+        let tokens = tokenize(input);
+        let state = embed(&tokens);
+        let latent = attent(&state);
+
+        match decode(&latent) {
+            Some((value, label, currency, side)) => Ok(Answer {
+                value,
+                label,
+                currency,
+                side,
+            }),
+            None => Err(ParseError::Unknow),
+        }
+    }
+}
+
+pub fn fmt_num(v: f64) -> String {
+    let snapped = (v * 1e9).round() / 1e9;
+
+    if snapped.fract() == 0.0 && snapped.abs() < 1e15 {
+        format!("{}", snapped as i64)
+    } else {
+        format!("{snapped}")
+    }
 }
 
 fn embed(tokens: &[Token<'_>]) -> State {
@@ -232,6 +288,64 @@ fn try_single(s: &State) -> Option<Latent> {
             side: s.side,
         }),
         _ => None,
+    }
+}
+
+fn apply(op: ArithOp, values: &[f64]) -> Option<f64> {
+    let (first, rest) = values.split_first()?;
+
+    Some(match op {
+        ArithOp::Add => rest.iter().fold(*first, |a, b| a + b),
+        ArithOp::Sub => rest.iter().fold(*first, |a, b| a - b),
+        ArithOp::Mul => rest.iter().fold(*first, |a, b| a * b),
+        ArithOp::Div => rest.iter().fold(*first, |a, b| a / b),
+    })
+}
+
+fn label_of(op: ArithOp) -> &'static str {
+    match op {
+        ArithOp::Add => "sum",
+        ArithOp::Sub => "difference",
+        ArithOp::Mul => "product",
+        ArithOp::Div => "quotient",
+    }
+}
+
+fn decode(l: &Latent) -> Option<(f64, &'static str, Option<Currency>, CurrencySide)> {
+    match l {
+        Latent::Arith {
+            op,
+            values,
+            currency,
+            side,
+        } => {
+            let v = apply(*op, values)?;
+
+            Some((v, label_of(*op), *currency, *side))
+        }
+        Latent::TotalCost {
+            quantities,
+            prices,
+            currency,
+            side,
+        } => {
+            let total: f64 = quantities
+                .iter()
+                .zip(prices.iter())
+                .map(|(q, p)| q * p)
+                .sum();
+
+            Some((total, "total", Some(*currency), *side))
+        }
+        Latent::PercentOf { rate, base } => {
+            Some((rate / 100.0 * base, "result", None, CurrencySide::Suffix))
+        }
+        Latent::Single {
+            value,
+            currency,
+            side,
+        } => Some((*value, "result", *currency, *side)),
+        Latent::Unknow => None,
     }
 }
 
