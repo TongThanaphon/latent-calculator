@@ -543,6 +543,37 @@ format!("{snapped}")    // captured identifier, same as format!("{}", snapped)</
 <pre>preferred[..preferred.len() - 1].to_string()  // "dogs" -> "dog"</pre>
 </div>
 
+<h2>From Lesson 0014 — percent-on-bare-numbers</h2>
+
+<div class="entry">
+  <span class="term">dispatching on a word's identity, not just its shape</span>
+  <span class="from">Rust Book ch6.2</span>
+  <p>Every prior lesson checked a <em>property</em> of a word (alphabetic? a count-unit? a count-noun?). This is the first time a specific string value changes behavior — a small keyword-lookup function (<code>is_tax_word</code>) rather than a shape predicate.</p>
+<pre>fn is_tax_word(w: &str) -> bool {
+    TAX_WORDS.iter().any(|k| w.eq_ignore_ascii_case(k))
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term">tightening a gate to keep two try_* functions mutually exclusive</span>
+  <span class="from">this project, Lesson 0011 principle</span>
+  <p>When a new operation's applicability overlaps an existing one's, the fix belongs in the gate (yes/no legitimacy), not in the weights (ranking among the already-legitimate). Two gates that can never both return <code>Some</code> for the same input need no scoring tie-break at all.</p>
+<pre>fn try_percent_of(s: &State) -> Option&lt;Latent&gt; {
+    if s.percents.is_empty() || s.numbers.is_empty() || s.has_tax || s.has_discount {
+        return None;
+    }
+    // ...
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term">a fallback index that depends on which slot is already occupied</span>
+  <span class="from">this project</span>
+  <p><code>rate_idx</code> isn't a fixed constant — it's <code>1</code> when <code>s.numbers[0]</code> already holds the base (no currency price supplied it separately), or <code>0</code> when a currency price freed up <code>s.numbers</code> to hold just the rate. The index encodes "what does this Vec mean right now," which shifts depending on which upstream branch ran.</p>
+<pre>let rate_idx = if s.prices.is_empty() { 1 } else { 0 };
+*s.numbers.get(rate_idx)?</pre>
+</div>
+
 <footer style="margin-top:3rem; color:var(--sub); font-size:0.82rem; border-top:1px solid var(--line); padding-top:1rem;">
   See also <code>../reference/latcal-pipeline-map.html</code> for the architecture this syntax is building toward.
 </footer>

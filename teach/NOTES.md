@@ -148,28 +148,60 @@ corrections earlier in this file.
     `embed`/`Answer` scaffolding, percent-on-bare-numbers needs a new
     "keyword vocabulary" concept — same "one thing per lesson" rule applied
     throughout Milestone A):
-    1. **[PUBLISHED — 0013, not yet done]** `.plans/02-retain-noun.md` —
-       `State.units: Vec<String>` + `Answer.unit` + `pick_noun`. Trimmed:
-       no keyword-vocab collision check yet (not built until item 2 below)
-       — `is_count_noun` is just "alphabetic and not a count-unit." NOT
-       trimmed: `pick_noun`'s real `find`-based search across collected
-       nouns for one already in the right grammatical form (matches
-       `src/transformer.rs` in the reference repo exactly). An early draft
-       of this lesson wrongly simplified `pick_noun` to "always take the
-       first noun collected" — caught by `advisor()` before publishing,
-       since that silently breaks the plan doc's own headline claim
-       ("word order does not decide singular vs. plural — value does,"
-       e.g. `"1 dog + 4 dogs"` → `"sum is 5 dogs"`, which a first-noun-only
-       rule gets wrong). Fixed to match the reference algorithm and added a
-       word-order-independence test + spec row before shipping. Folded in
-       a gentle rename of the two known typos (`attent`→`attend`,
-       `Latent::Unknow`/`ParseError::Unknow`→`Unknown`) as a zero-content
-       warm-up, per the standing note in `learning-records/0012`. Verified
-       in a scratch crate: 37/37 tests green, `cargo clippy` clean.
-    2. `.plans/01-percent-on-bare-numbers.md` — tax/vat/discount as a small
-       keyword vocabulary, loose-number recovery from glued/comma-separated
-       words. Bigger lesson (new "keyword" concept, not a variation on
-       existing scaffolding) — build after 0013 is done.
+    1. **[DONE — 0013]** `.plans/02-retain-noun.md` — `State.units:
+       Vec<String>` + `Answer.unit` + `pick_noun`. Trimmed: no keyword-vocab
+       collision check yet (not built until item 2 below) — `is_count_noun`
+       is just "alphabetic and not a count-unit." NOT trimmed: `pick_noun`'s
+       real `find`-based search across collected nouns for one already in
+       the right grammatical form (matches `src/transformer.rs` in the
+       reference repo exactly). An early draft of this lesson wrongly
+       simplified `pick_noun` to "always take the first noun collected" —
+       caught by `advisor()` before publishing, since that silently breaks
+       the plan doc's own headline claim ("word order does not decide
+       singular vs. plural — value does"). Fixed to match the reference
+       algorithm before shipping.
+
+       User's first pass (verified via `cargo test`/reading the file) got
+       the core logic right — `pick_noun` was retyped correctly, not
+       copy-pasted — but section 0's typo cleanup partially regressed
+       (`attent`→`attennd`, a new typo; `ParseError::Unknow` untouched) and
+       test coverage had a real gap (no `to_sentence()` assertions, and the
+       one `pick_noun` test put the matching candidate first, so it didn't
+       exercise the search-past-a-mismatch path). Reported to the user;
+       they explicitly asked the agent to fix it directly rather than
+       redoing it themselves — see `learning-records/0014` for the
+       full, honestly-attributed account (which parts are the user's
+       actual output vs. the agent's corrective pass). Final state: 28/28
+       tests, `cargo clippy` clean.
+    2. **[PUBLISHED — 0014, not yet done]** `.plans/01-percent-on-bare-numbers.md`
+       — new `Latent::PercentPrice`/`try_percent_price`/`OpClass::PercentPrice`/
+       `Features::HasTaxOrDiscount` (the familiar add-an-operation shape from
+       Lessons 0010–0012, reused, not new), plus the two genuinely new pieces:
+       `embed` reading a `Word` token's actual identity for the first time
+       (`classify_word`, dispatching on `"tax"`/`"vat"`/`"discount"`), and two
+       resulting collisions — `is_count_noun` must exclude percent keywords
+       *from inside the function* (ordering alone doesn't work here, unlike
+       Lesson 0013's count-unit/noun collision, because the noun branch's
+       `i += 2; continue` would skip the word's own turn at `classify_word`
+       entirely), and `try_percent_of`'s gate needed `!has_tax && !has_discount`
+       so it and `try_percent_price` stay mutually exclusive (Lesson 0011's
+       gates-decide-legitimacy principle). Trimmed: `loose_number`/
+       `is_known_suffix` (glued `"90tax"`, comma `"30,211"`) deferred — verified
+       against the reference's own test file that these are a genuinely
+       separable sub-feature (its own test, `thousands_separators_and_glued_keyword`,
+       kept apart from the two tests this lesson's spec is drawn from).
+       Vocabulary trimmed to `tax`/`vat`/`discount` (reference also has
+       `tip`/`off`/`sale`/`save`). `Bias` kept last in the `Features` enum,
+       matching the reference's own convention (checked
+       `/tmp/ref_transformer.rs` rather than guessing). Verified in a scratch
+       crate against the reference's own exact test values: 22/22 tests green,
+       `cargo clippy` clean. Explicitly the largest lesson yet (~10 touch
+       points vs. 3–5 for prior lessons) — framed in the lesson itself as
+       "mostly a pattern you already know, twice, plus one new idea and its
+       two collisions," per `advisor()` guidance, rather than split (a
+       keyword-recognition-only half would set `has_tax` with nothing
+       consuming it — no working end-to-end result, breaking the
+       every-lesson-ends-in-a-runnable-result pattern).
 11. Recursive-descent parsing from scratch (new `expr.rs`): precedence
     climbing, parentheses, unary minus, self-gating lexer.
 12. Extending the grammar: power (`^`, right-assoc), implicit

@@ -77,7 +77,7 @@ pub struct Answer {
     pub label: &'static str,
     pub currency: Option<Currency>,
     pub side: CurrencySide,
-    pub units: Option<String>,
+    pub unit: Option<String>,
 }
 
 impl Answer {
@@ -89,7 +89,7 @@ impl Answer {
             (None, _) => num,
         };
 
-        match &self.units {
+        match &self.unit {
             Some(u) => format!("{} is {} {}", self.label, core, u),
             None => format!("{} is {}", self.label, core),
         }
@@ -98,7 +98,7 @@ impl Answer {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParseError {
-    Unknow,
+    Unknown,
 }
 
 pub struct Calculator;
@@ -107,7 +107,7 @@ impl Calculator {
     pub fn parse(input: &str) -> Result<Answer, ParseError> {
         let tokens = tokenize(input);
         let state = embed(&tokens);
-        let latent = attennd(&state);
+        let latent = attend(&state);
 
         match decode(&latent) {
             Some((value, label, currency, side)) => Ok(Answer {
@@ -115,9 +115,9 @@ impl Calculator {
                 label,
                 currency,
                 side,
-                units: pick_noun(&state.units, value),
+                unit: pick_noun(&state.units, value),
             }),
-            None => Err(ParseError::Unknow),
+            None => Err(ParseError::Unknown),
         }
     }
 }
@@ -236,7 +236,7 @@ fn score(class: OpClass, phi: &[f64; N_FEATURES]) -> f64 {
         .sum()
 }
 
-fn attennd(s: &State) -> Latent {
+fn attend(s: &State) -> Latent {
     let phi = features(s);
     let candidates: [(OpClass, Option<Latent>); N_CLASSES] = [
         (OpClass::PercentOf, try_percent_of(s)),
@@ -368,13 +368,13 @@ fn is_count_noun(s: &str) -> bool {
 }
 
 fn pick_noun(units: &[String], value: f64) -> Option<String> {
-    let sigular = value == 1.0;
+    let singular = value == 1.0;
     let preferred = units
         .iter()
-        .find(|u| sigular != u.ends_with('s'))
+        .find(|u| singular != u.ends_with('s'))
         .or_else(|| units.first())?;
 
-    if sigular && preferred.ends_with('s') && preferred.len() > 1 {
+    if singular && preferred.ends_with('s') && preferred.len() > 1 {
         Some(preferred[..preferred.len() - 1].to_string())
     } else {
         Some(preferred.clone())
@@ -483,9 +483,9 @@ mod tests {
     }
 
     #[test]
-    fn attennd_happy_path() {
+    fn attend_happy_path() {
         assert_eq!(
-            attennd(&embed(&tokenize("5 + 3"))),
+            attend(&embed(&tokenize("5 + 3"))),
             Latent::Arith {
                 op: ArithOp::Add,
                 values: vec![5.0, 3.0],
@@ -496,14 +496,14 @@ mod tests {
     }
 
     #[test]
-    fn attennd_empty_input() {
-        assert_eq!(attennd(&embed(&tokenize(""))), Latent::Unknown);
+    fn attend_empty_input() {
+        assert_eq!(attend(&embed(&tokenize(""))), Latent::Unknown);
     }
 
     #[test]
-    fn attennd_two_candidate() {
+    fn attend_two_candidate() {
         assert_eq!(
-            attennd(&embed(&tokenize("3x 20$"))),
+            attend(&embed(&tokenize("3x 20$"))),
             Latent::TotalCost {
                 quantities: vec![3.0],
                 prices: vec![20.0],
@@ -548,6 +548,38 @@ mod tests {
         assert_eq!(
             pick_noun(&["dogs".to_owned(), "dog".to_owned()], 2.0),
             Some("dogs".to_string())
+        );
+    }
+
+    #[test]
+    fn pick_noun_search_past_mismatch() {
+        // "dog" is first but doesn't match the desired plural form -- a
+        // naive units.first() would wrongly return "dog" here. This is
+        // the case the previous pick_noun test (matching candidate
+        // already first) didn't actually exercise.
+        assert_eq!(
+            pick_noun(&["dog".to_owned(), "dogs".to_owned()], 5.0),
+            Some("dogs".to_string())
+        );
+    }
+
+    #[test]
+    fn parse_noun_to_sentence() {
+        assert_eq!(
+            Calculator::parse("2 dogs - 1 dog").unwrap().to_sentence(),
+            "difference is 1 dog"
+        );
+        assert_eq!(
+            Calculator::parse("3 dogs + 4 dogs").unwrap().to_sentence(),
+            "sum is 7 dogs"
+        );
+        assert_eq!(
+            Calculator::parse("1 dog + 2 dogs").unwrap().to_sentence(),
+            "sum is 3 dogs"
+        );
+        assert_eq!(
+            Calculator::parse("5 + 3").unwrap().to_sentence(),
+            "sum is 8"
         );
     }
 }
