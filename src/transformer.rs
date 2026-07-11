@@ -1,13 +1,14 @@
 use crate::tokenizer::{ArithOp, Currency, CurrencySide, Token, is_count_unit, tokenize};
 
-const N_FEATURES: usize = 9;
-const N_CLASSES: usize = 5;
+const N_FEATURES: usize = 10;
+const N_CLASSES: usize = 6;
 const WEIGHTS: [[f64; N_FEATURES]; N_CLASSES] = [
-    [3.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.09], // PercentOf
-    [0.0, 3.0, 3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.07], // TotalCost
-    [0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 2.0, 0.04], // Arith
-    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.02], // Single
-    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.01], // Unknown
+    [3.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.09], // PercentOf
+    [0.0, 3.0, 3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.07], // TotalCost
+    [0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.04], // Arith
+    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.02], // Single
+    [0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 3.0, 0.06], // PercentPrice
+    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.01], // Unknown
 ];
 
 #[derive(Debug, Default, PartialEq)]
@@ -21,6 +22,14 @@ struct State {
     currency: Option<Currency>,
     side: CurrencySide,
     units: Vec<String>,
+    has_tax: bool,
+    has_discount: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PercentDir {
+    Discount,
+    Tax,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -33,7 +42,8 @@ enum Features {
     TwoPlusNumbers = 5,
     OneValue = 6,
     TwoPlusValues = 7,
-    Bias = 8,
+    HasTaxOrDiscount = 8,
+    Bias = 9,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -42,7 +52,8 @@ enum OpClass {
     TotalCost = 1,
     Arith = 2,
     Single = 3,
-    Unknown = 4,
+    PercentPrice = 4,
+    Unknown = 5,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -65,6 +76,13 @@ enum Latent {
     },
     Single {
         value: f64,
+        currency: Option<Currency>,
+        side: CurrencySide,
+    },
+    PercentPrice {
+        price: f64,
+        percent: f64,
+        dir: PercentDir,
         currency: Option<Currency>,
         side: CurrencySide,
     },
@@ -190,7 +208,7 @@ fn embed(tokens: &[Token<'_>]) -> State {
             Token::Percent => s.has_percent = true,
             Token::Op(op) => s.ops.push(*op),
             Token::Times => s.ops.push(ArithOp::Mul),
-            Token::Word(_) => {}
+            Token::Word(w) => classify_word(w, &mut s),
         }
 
         i += 1;
@@ -223,6 +241,7 @@ fn features(s: &State) -> [f64; N_FEATURES] {
     f[Features::TwoPlusNumbers as usize] = bit(s.numbers.len() >= 2);
     f[Features::OneValue as usize] = bit(values.len() == 1);
     f[Features::TwoPlusValues as usize] = bit(values.len() >= 2);
+    f[Features::HasTaxOrDiscount as usize] = bit(s.has_tax || s.has_discount);
     f[Features::Bias as usize] = 1.0;
 
     f
@@ -243,6 +262,7 @@ fn attend(s: &State) -> Latent {
         (OpClass::TotalCost, try_total_cost(s)),
         (OpClass::Arith, try_arith(s)),
         (OpClass::Single, try_single(s)),
+        (OpClass::PercentPrice, try_precent_price(s)),
         (OpClass::Unknown, Some(Latent::Unknown)),
     ];
 
@@ -255,13 +275,44 @@ fn attend(s: &State) -> Latent {
 }
 
 fn try_percent_of(s: &State) -> Option<Latent> {
-    if s.percents.is_empty() || s.numbers.is_empty() {
+    if s.percents.is_empty() || s.numbers.is_empty() || s.has_tax || s.has_discount {
         return None;
     }
 
     Some(Latent::PercentOf {
         rate: s.percents[0],
         base: s.numbers[0],
+    })
+}
+
+fn try_precent_price(s: &State) -> Option<Latent> {
+    let dir = if s.has_discount {
+        PercentDir::Discount
+    } else if s.has_tax {
+        PercentDir::Tax
+    } else {
+        return None;
+    };
+
+    let (price, currency) = match s.prices.first() {
+        Some(&(p, cur)) => (p, Some(cur)),
+        None => (*s.numbers.first()?, None),
+    };
+
+    let percent = match s.percents.first() {
+        Some(&p) => p,
+        None => {
+            let rate_idx = if s.prices.is_empty() { 1 } else { 0 };
+            *s.numbers.get(rate_idx)?
+        }
+    };
+
+    Some(Latent::PercentPrice {
+        price,
+        percent,
+        dir,
+        currency,
+        side: s.side,
     })
 }
 
@@ -359,12 +410,26 @@ fn decode(l: &Latent) -> Option<(f64, &'static str, Option<Currency>, CurrencySi
             currency,
             side,
         } => Some((*value, "result", *currency, *side)),
+        Latent::PercentPrice {
+            price,
+            percent,
+            dir,
+            currency,
+            side,
+        } => {
+            let factor = match dir {
+                PercentDir::Tax => 1.0 + percent / 100.0,
+                PercentDir::Discount => 1.0 - percent / 100.0,
+            };
+
+            Some((price * factor, "result", *currency, *side))
+        }
         Latent::Unknown => None,
     }
 }
 
 fn is_count_noun(s: &str) -> bool {
-    !s.is_empty() && s.chars().all(|c| c.is_alphabetic())
+    !s.is_empty() && s.chars().all(|c| c.is_alphabetic()) && !is_percent_word(s)
 }
 
 fn pick_noun(units: &[String], value: f64) -> Option<String> {
@@ -378,6 +443,26 @@ fn pick_noun(units: &[String], value: f64) -> Option<String> {
         Some(preferred[..preferred.len() - 1].to_string())
     } else {
         Some(preferred.clone())
+    }
+}
+
+fn is_tax_word(w: &str) -> bool {
+    matches!(w.to_ascii_lowercase().as_str(), "tax" | "vat")
+}
+
+fn is_discount_word(w: &str) -> bool {
+    matches!(w.to_ascii_lowercase().as_str(), "discount")
+}
+
+fn is_percent_word(w: &str) -> bool {
+    is_tax_word(w) || is_discount_word(w)
+}
+
+fn classify_word(w: &str, s: &mut State) {
+    if is_tax_word(w) {
+        s.has_tax = true;
+    } else if is_discount_word(w) {
+        s.has_discount = true;
     }
 }
 
@@ -470,7 +555,7 @@ mod tests {
     fn test_features() {
         assert_eq!(
             features(&embed(&tokenize("5 + 3"))),
-            [0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 1.0, 1.0]
+            [0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 1.0, 0.0, 1.0]
         );
     }
 
@@ -580,6 +665,32 @@ mod tests {
         assert_eq!(
             Calculator::parse("5 + 3").unwrap().to_sentence(),
             "sum is 8"
+        );
+    }
+
+    #[test]
+    fn percent_price() {
+        assert_eq!(
+            attend(&embed(&tokenize("10 tax 7%"))),
+            Latent::PercentPrice {
+                price: 10.0,
+                percent: 7.0,
+                dir: PercentDir::Tax,
+                currency: None,
+                side: CurrencySide::Suffix
+            }
+        );
+
+        assert_eq!(
+            Calculator::parse("10 tax 7%").unwrap().to_sentence(),
+            "result is 10.7"
+        );
+
+        assert_eq!(
+            Calculator::parse("iphone 30211 vat 10%")
+                .unwrap()
+                .to_sentence(),
+            "result is 33232.1"
         );
     }
 }
