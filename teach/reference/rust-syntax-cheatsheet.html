@@ -574,6 +574,33 @@ format!("{snapped}")    // captured identifier, same as format!("{}", snapped)</
 *s.numbers.get(rate_idx)?</pre>
 </div>
 
+<h2>From Lesson 0015 — expr.rs recursive descent</h2>
+
+<div class="entry">
+  <span class="term">mutual recursion between struct methods</span>
+  <span class="from">Crafting Interpreters — "Parsing Expressions"</span>
+  <p>Each grammar rule (<code>expr</code>, <code>term</code>, <code>unary</code>, <code>primary</code>) becomes one method that calls the next one down before doing its own work. Precedence is an emergent property of the calling order, not a lookup table. <code>primary</code> calling back into <code>expr</code> (for a parenthesized sub-expression) is what lets nesting go arbitrarily deep.</p>
+</div>
+
+<div class="entry">
+  <span class="term">a self-gating lexer — Option&lt;Vec&lt;Tok&gt;&gt; over "always succeeds"</span>
+  <span class="from">this project</span>
+  <p>Unlike <code>tokenizer.rs</code>'s <code>tokenize</code> (never fails; unrecognized input becomes <code>Token::Word</code>), <code>expr::lex</code> returns <code>None</code> for the *whole input* the instant it sees one character it doesn't recognize. That all-or-nothing failure is what makes trying it first, on every input, safe — anything not pure arithmetic bounces straight back out.</p>
+</div>
+
+<div class="entry">
+  <span class="term"><code>bool::then_some(value)</code></span>
+  <span class="from"><a href="https://doc.rust-lang.org/std/primitive.bool.html#method.then_some">std docs</a></span>
+  <p>Turns a <code>bool</code> into an <code>Option</code>: <code>true</code> becomes <code>Some(value)</code>, <code>false</code> becomes <code>None</code>. Compact way to say "only succeed if this condition held."</p>
+<pre>(self.next()? == Tok::RParen).then_some(v)  // only Some(v) if that token was really ')'</pre>
+</div>
+
+<div class="entry">
+  <span class="term">matching on raw bytes (<code>u8</code>) instead of <code>char</code></span>
+  <span class="from">std docs</span>
+  <p>Arithmetic input is always ASCII, so <code>expr::lex</code> indexes <code>s.as_bytes()</code> directly and matches <code>b'0'..=b'9'</code> etc., skipping the UTF-8-width bookkeeping <code>tokenizer.rs</code> needed for multi-byte currency symbols.</p>
+</div>
+
 <footer style="margin-top:3rem; color:var(--sub); font-size:0.82rem; border-top:1px solid var(--line); padding-top:1rem;">
   See also <code>../reference/latcal-pipeline-map.html</code> for the architecture this syntax is building toward.
 </footer>

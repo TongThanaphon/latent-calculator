@@ -202,8 +202,42 @@ corrections earlier in this file.
        keyword-recognition-only half would set `has_tax` with nothing
        consuming it — no working end-to-end result, breaking the
        every-lesson-ends-in-a-runnable-result pattern).
-11. Recursive-descent parsing from scratch (new `expr.rs`): precedence
-    climbing, parentheses, unary minus, self-gating lexer.
+11. **[PUBLISHED — 0015, not yet done]** Recursive-descent parsing from
+    scratch (new `expr.rs`): precedence climbing, parentheses, unary minus,
+    self-gating lexer — reference `.plans/04-full-math-expression.md`
+    (checked directly: functions/constants/power are explicitly out of
+    scope in the reference's *own* original plan too, deferred to
+    `.plans/07`, matching this lesson's trim exactly — not an arbitrary
+    simplification). Motivated by three real, verified bugs in the
+    existing NL pipeline (`"2 + 3 * 4"` → `"sum is 9"`, wrong;
+    `"(2 + 3) * 4"` → `"result is 4"`, wrong, parens aren't tokenized at
+    all; `"10 / 2 - 3"` → `"quotient is 1.666666667"`, wrong — `try_arith`
+    folds every number through only the *first* op it sees). Grammar:
+    `expr := term (('+'|'-') term)*`, `term := unary (('*'|'/') unary)*`,
+    `unary := ('+'|'-') unary | primary`, `primary := number | '(' expr ')'`
+    — four mutually-recursive `Parser` methods, the first mutual recursion
+    and first method-bearing struct-with-mutation in the project. Wired
+    into `Calculator::parse` as a fast path tried *before* `tokenize`,
+    falling through unchanged when `expr::evaluate_labelled` returns
+    `None` (self-gating lexer: any letter/`$`/`%` fails the whole lex).
+    Verified in a scratch crate: 45/45 tests, `cargo clippy` clean,
+    including that all Lesson 0013/0014 paths (noun sentences, tax
+    sentences, `3x 20$`, `20% 5`) fall through completely untouched.
+    Explicit, `advisor()`-verified honesty check before publishing: the
+    lesson does **not** claim `expr.rs` makes `Calculator::parse` robust to
+    malformed math — confirmed by direct probe that `"5 / 0"` still prints
+    `"quotient is inf"` (the guard only stops `expr.rs` itself from ever
+    emitting `inf`; the pre-existing, already-logged "reject, don't guess"
+    gap in the NL fallback is untouched by this lesson) and that
+    `"(2 + 3"` falls through to `"result is 3"` rather than any kind of
+    rejection. Also flagged: `label_of` only special-cases exactly
+    `bin_ops == 1`, so `"9 - 3 - 1"` gets `"result"` not `"difference"`
+    even though every op matches — faithful to the reference, not a bug,
+    documented so an exploratory test doesn't read as a regression.
+    Biggest *conceptual* leap yet (first recursive grammar) but not split —
+    the four grammar functions are one coupled idea, and splitting would
+    strand the lexer (the easy, familiar half) away from the parser (where
+    all the new weight actually is).
 12. Extending the grammar: power (`^`, right-assoc), implicit
     multiplication, more functions — reference `.plans/07-more-operators.md`.
 13. LaTeX preprocessing (new `latex.rs`): the string-rewriting-preprocessor

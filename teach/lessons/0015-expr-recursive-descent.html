@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lesson 0015 — expr.rs: A Real Expression Parser, From Scratch</title>
+<style>
+  :root {
+    --ink: #1b1d1f;
+    --sub: #5b6167;
+    --line: #e3e6e9;
+    --accent: #4263eb;
+    --accent-ink: #2f4bc4;
+    --accent-bg: #eef1fd;
+    --code-bg: #f4f4f5;
+    --good: #157a3d;
+    --good-bg: #eafaf0;
+    --bad: #b3261e;
+    --bad-bg: #fdecea;
+    --warn-bg: #fff8ec;
+    --warn-line: #f0dcae;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+    line-height: 1.6;
+    font-size: 16.5px;
+  }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.78rem;
+    color: var(--accent-ink);
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  h1 { font-size: 1.9rem; margin: 0 0 0.3rem; }
+  .tagline { color: var(--sub); font-size: 1.02rem; margin-top: 0; }
+  h2 {
+    font-size: 1.25rem;
+    margin-top: 2.6rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 2px solid var(--line);
+  }
+  h3 { font-size: 1.05rem; margin-top: 1.6rem; }
+  p { margin: 0.7rem 0; }
+  code {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    background: var(--code-bg);
+    padding: 0.1em 0.4em;
+    border-radius: 4px;
+    font-size: 0.88em;
+  }
+  pre {
+    background: var(--code-bg);
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    font-size: 0.87rem;
+    line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .callout {
+    background: var(--accent-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .callout strong { color: var(--accent-ink); }
+  .recap {
+    background: var(--good-bg);
+    border-left: 4px solid var(--good);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .milestone {
+    background: linear-gradient(135deg, var(--accent-bg), #fff);
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 1.1rem 1.3rem;
+    margin: 1.6rem 0;
+    font-size: 0.95rem;
+  }
+  .milestone strong { color: var(--accent-ink); }
+  .pipeline-mini {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+    margin: 1rem 0;
+  }
+  .pipeline-mini .here { background: var(--accent); color: #fff; padding: 0.15rem 0.5rem; border-radius: 6px; font-weight: 600; }
+  .pipeline-mini .dim { color: var(--sub); }
+  .pipeline-mini .arrow { color: var(--sub); }
+  table { border-collapse: collapse; width: 100%; margin: 0.9rem 0; font-size: 0.92rem; }
+  th, td { border: 1px solid var(--line); padding: 0.45rem 0.65rem; text-align: left; }
+  th { background: var(--code-bg); }
+  td code, th code { font-size: 0.85em; }
+  details {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    margin: 0.7rem 0;
+  }
+  details summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; }
+  details[open] summary { margin-bottom: 0.5rem; }
+  .checklist { list-style: none; padding: 0; margin: 1rem 0; }
+  .checklist li {
+    padding: 0.5rem 0.7rem 0.5rem 2.1rem;
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.95rem;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li::before {
+    content: "";
+    position: absolute;
+    left: 0.4rem;
+    top: 0.65rem;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--sub);
+    border-radius: 4px;
+  }
+  .quiz {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.1rem 1.2rem 1.3rem;
+    margin: 1.4rem 0;
+  }
+  .quiz .q-title { font-weight: 600; margin-bottom: 0.7rem; }
+  .quiz .options { display: flex; flex-direction: column; gap: 0.5rem; }
+  .quiz .option {
+    text-align: left;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.92rem;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--ink);
+  }
+  .quiz .option:hover:not(:disabled) { border-color: var(--accent); }
+  .quiz .option:disabled { cursor: default; }
+  .quiz .option.correct { background: var(--good-bg); border-color: var(--good); }
+  .quiz .option.incorrect { background: var(--bad-bg); border-color: var(--bad); }
+  .quiz .explain {
+    display: none;
+    margin-top: 0.8rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 8px;
+    background: var(--code-bg);
+    font-size: 0.9rem;
+  }
+  .quiz .explain.show { display: block; }
+  .quiz .explain .verdict { font-weight: 700; }
+  .quiz .explain .verdict.good-text { color: var(--good); }
+  .quiz .explain .verdict.bad-text { color: var(--bad); }
+  .ask-teacher {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-line);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.92rem;
+    margin: 1.4rem 0;
+  }
+  .cmd {
+    background: #1b1d1f;
+    color: #eee;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+  }
+  .repl {
+    background: #1b1d1f;
+    color: #d8e8d8;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+    line-height: 1.6;
+  }
+  .repl .in { color: #7dd3fc; }
+  .repl .out { color: #fff; }
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.3rem;
+    border-top: 1px solid var(--line);
+    color: var(--sub);
+    font-size: 0.85rem;
+  }
+  a { color: var(--accent-ink); }
+</style>
+</head>
+<body>
+
+<div class="eyebrow">Lesson 0015 · Milestone C — expr.rs, part 1 of 2 · new file, new technique</div>
+<h1>expr.rs: A Real Expression Parser, From Scratch</h1>
+<p class="tagline"><code>"2 + 3 * 4"</code> currently answers <code>"sum is 9"</code> — the multiply is silently dropped.</p>
+
+<div class="recap">
+  <strong>Where you left off:</strong> both Milestone C vocabulary case
+  studies are done. By <code>MISSION.md</code>'s own stated success
+  criteria, the core mission is complete — everything from here on
+  (<code>expr.rs</code>, <code>latex.rs</code>, the numeric-limit capstone)
+  is optional breadth, entirely your pace.
+</div>
+
+<div class="callout">
+  <strong>Why this matters:</strong> here's a real, verified bug in your
+  own working engine — <code>Calculator::parse("2 + 3 * 4")</code>
+  currently returns <code>"sum is 9"</code> (it should be <code>14</code>).
+  This isn't a gap that <code>embed</code>/<code>attend</code>/<code>decode</code>
+  can be patched to fix. Look at why: <code>try_arith</code> reads
+  <em>one</em> operator (<code>s.ops.first()</code>) and folds
+  <em>every</em> number through that single op — there's no concept of
+  "this op binds tighter than that one," and no concept of nesting at all.
+  Fixing that needs a genuinely different structure: a grammar where rules
+  can contain other rules, which is precisely what a flat token list
+  can't express. That's what <code>expr.rs</code> is — a second, focused
+  module, tried first and falling back to everything you've already built
+  when it doesn't apply.
+</div>
+
+<h2>1. Three real bugs, verified</h2>
+<table>
+  <tr><th>Input</th><th>Current (wrong) output</th><th>Correct answer</th></tr>
+  <tr><td><code>"2 + 3 * 4"</code></td><td><code>"sum is 9"</code></td><td><code>14</code> — multiply binds tighter</td></tr>
+  <tr><td><code>"(2 + 3) * 4"</code></td><td><code>"result is 4"</code></td><td><code>20</code> — parens aren't tokenized at all; only the bare <code>4</code> survives</td></tr>
+  <tr><td><code>"10 / 2 - 3"</code></td><td><code>"quotient is 1.666666667"</code></td><td><code>2</code> — <code>apply</code> folds all three numbers through the <em>first</em> op (<code>Div</code>) only, computing <code>10/2/3</code></td></tr>
+</table>
+<p>
+  Every row above is real output from your actual <code>cargo run</code>,
+  not a hypothetical. None of this is a defect in Lessons 0008–0014 — the
+  symbolic <code>embed</code>/<code>attend</code>/<code>decode</code>
+  pipeline was never designed to parse a nested grammar, and it doesn't
+  need to be retrofitted into one. A parser is a different, better tool
+  for this specific job.
+</p>
+
+<h2>2. Reading the plan: <code>.plans/04-full-math-expression.md</code></h2>
+<p>
+  The reference repo's own plan for this is refreshingly narrow: add
+  <code>src/expr.rs</code> with its own lexer and a recursive-descent
+  evaluator, wire it into <code>Calculator::parse</code> as a first
+  attempt (fall through to the existing NL pipeline if it doesn't apply),
+  and explicitly defer functions (<code>sin</code>/<code>sqrt</code>/…)
+  and the power operator (<code>^</code>) to a later plan
+  (<code>.plans/07-more-operators.md</code> — that's Lesson 0016). This
+  lesson builds exactly the scope of <code>.plans/04</code>: <code>+ - * /</code>,
+  parentheses, unary minus. Nothing else yet.
+</p>
+<p>
+  One honest limitation, carried over unchanged from the addendum logged
+  back in Milestone B: this engine still has no "reject, don't guess" gate.
+  A malformed expression like <code>"(2 + 3"</code> (missing close-paren)
+  doesn't get rejected — <code>expr.rs</code> correctly refuses it
+  (<code>evaluate_labelled</code> returns <code>None</code>), but that just
+  means it falls through to the <em>old</em> NL pipeline, which picks the
+  bare <code>3</code> out of the noise and answers <code>"result is 3"</code>
+  — confidently wrong rather than an honest rejection. Same root cause as
+  before, not something this lesson fixes, worth knowing it's still there.
+</p>
+<p>
+  Full source:
+  <a href="https://github.com/lidm0707/latent-calculator/blob/main/.plans/04-full-math-expression.md">.plans/04-full-math-expression.md</a> ·
+  <a href="https://github.com/lidm0707/latent-calculator/blob/main/src/expr.rs">src/expr.rs</a>
+</p>
+
+<h2>3. The lexer: familiar shape, stricter rule</h2>
+<p>
+  This half you've essentially built before — <code>lex</code> walks the
+  input byte by byte and classifies runs of characters, exactly like
+  <code>tokenizer.rs</code>'s <code>classify</code>. One real difference:
+  <code>tokenize</code> never fails — anything unrecognized becomes a
+  <code>Token::Word</code> fallback. <code>expr::lex</code> is
+  <strong>self-gating</strong>: any character it doesn't recognize (a
+  letter, a currency symbol, a <code>%</code>) makes the <em>whole</em>
+  lex fail, returning <code>None</code> immediately. That's deliberate —
+  it's exactly what makes trying <code>expr.rs</code> first, on every
+  input, safe. Anything that isn't pure arithmetic bounces straight back
+  out to the pipeline you already trust.
+</p>
+<pre><code>enum Tok {
+    Num(f64),
+    Plus,
+    Minus,
+    Star,
+    Slash,
+    LParen,
+    RParen,
+}
+
+fn lex(s: &str) -> Option&lt;Vec&lt;Tok&gt;&gt; {
+    let mut out = Vec::new();
+    let bytes = s.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b' ' | b'\t' | b'\n' | b'\r' => i += 1,
+            b'+' => { out.push(Tok::Plus); i += 1; }
+            b'-' => { out.push(Tok::Minus); i += 1; }
+            b'*' => { out.push(Tok::Star); i += 1; }
+            b'/' => { out.push(Tok::Slash); i += 1; }
+            b'(' => { out.push(Tok::LParen); i += 1; }
+            b')' => { out.push(Tok::RParen); i += 1; }
+            b'0'..=b'9' | b'.' => {
+                let start = i;
+                let mut saw_dot = false;
+                while i < bytes.len() {
+                    match bytes[i] {
+                        b'0'..=b'9' => i += 1,
+                        b'.' if !saw_dot => { saw_dot = true; i += 1; }
+                        _ => break,
+                    }
+                }
+                let v: f64 = s[start..i].parse().ok()?;
+                if !v.is_finite() { return None; }
+                out.push(Tok::Num(v));
+            }
+            _ => return None,  // the self-gate: anything else rejects the whole input
+        }
+    }
+    Some(out)
+}</code></pre>
+<p>
+  Notice <code>b' ' | b'\t' | ...</code> matches on raw <strong>bytes</strong>
+  (<code>u8</code>), not <code>char</code> — arithmetic input is always
+  ASCII, so this skips <code>char_indices()</code>/UTF-8 width handling
+  entirely, unlike <code>tokenizer.rs</code>'s <code>split_ops</code>
+  (which had to handle currency symbols like <code>€</code>/<code>£</code>,
+  multi-byte in UTF-8).
+</p>
+
+<h2>4. The grammar, first — then the parser</h2>
+<p>
+  Before any code, the whole idea in four lines. This is standard
+  notation (EBNF-ish): <code>:=</code> means "is defined as,"
+  <code>|</code> means "or," <code>*</code> means "zero or more,"
+  <code>?</code> means "zero or one."
+</p>
+<pre>expr   := term (('+' | '-') term)*
+term   := unary (('*' | '/') unary)*
+unary  := ('+' | '-') unary | primary
+primary:= number | '(' expr ')'</pre>
+<p>
+  Read it top to bottom: an <code>expr</code> is one-or-more
+  <code>term</code>s glued by <code>+</code>/<code>-</code>. A
+  <code>term</code> is one-or-more <code>unary</code>s glued by
+  <code>*</code>/<code>/</code>. A <code>unary</code> is an optional sign
+  in front of another <code>unary</code> (or, once the signs run out,
+  a <code>primary</code>). A <code>primary</code> is either a bare number
+  or a fully parenthesized <code>expr</code> — which is the whole trick:
+  <strong>the definition mentions itself</strong>. That's what lets
+  <code>(2 + 3) * 4</code> nest arbitrarily deep; there's no fixed limit
+  on how many parens you could wrap around an <code>expr</code>, because
+  <code>primary</code> can always contain one more <code>expr</code>.
+</p>
+<p>
+  Each grammar rule above becomes exactly one method, and each method
+  calls the next one down before doing its own work. This is where
+  precedence actually comes from — not a lookup table, not a list of
+  priorities, but the <em>order the methods call each other in</em>.
+  <code>expr</code> calls <code>term</code> first and only handles
+  <code>+</code>/<code>-</code> itself; by the time <code>expr</code> ever
+  sees a value, <code>term</code> has already fully resolved every
+  <code>*</code>/<code>/</code> inside it. That's why
+  <code>2 + 3 * 4</code> comes out <code>14</code>, not <code>20</code>:
+  <code>term</code> greedily consumes <code>3 * 4</code> as a single
+  <code>12</code> before <code>expr</code> ever adds the <code>2</code>.
+</p>
+<pre><code>struct Parser&lt;'a&gt; {
+    toks: &'a [Tok],
+    pos: usize,
+    bin_ops: usize,        // how many binary ops were consumed (for the label)
+    only_op: Option&lt;Tok&gt;,  // Some(op) if every op so far was the same one
+}
+
+impl&lt;'a&gt; Parser&lt;'a&gt; {
+    fn peek(&self) -> Option&lt;Tok&gt; {
+        self.toks.get(self.pos).copied()
+    }
+    fn next(&mut self) -> Option&lt;Tok&gt; {
+        let t = self.peek()?;
+        self.pos += 1;
+        Some(t)
+    }
+    fn note_binop(&mut self, t: Tok) {
+        self.bin_ops += 1;
+        self.only_op = match self.only_op {
+            None => Some(t),
+            Some(prev) if prev == t => Some(t),
+            Some(_) => None,
+        };
+    }
+
+    // expr := term (('+' | '-') term)*
+    fn expr(&mut self) -> Option&lt;f64&gt; {
+        let mut acc = self.term()?;
+        loop {
+            match self.peek() {
+                Some(Tok::Plus) => { self.next(); self.note_binop(Tok::Plus); acc += self.term()?; }
+                Some(Tok::Minus) => { self.next(); self.note_binop(Tok::Minus); acc -= self.term()?; }
+                _ => break,
+            }
+        }
+        Some(acc)
+    }
+
+    // term := unary (('*' | '/') unary)*
+    fn term(&mut self) -> Option&lt;f64&gt; {
+        let mut acc = self.unary()?;
+        loop {
+            match self.peek() {
+                Some(Tok::Star) => { self.next(); self.note_binop(Tok::Star); acc *= self.unary()?; }
+                Some(Tok::Slash) => {
+                    self.next();
+                    self.note_binop(Tok::Slash);
+                    let d = self.unary()?;
+                    if d == 0.0 { return None; }
+                    acc /= d;
+                }
+                _ => break,
+            }
+        }
+        Some(acc)
+    }
+
+    // unary := ('+' | '-') unary | primary
+    fn unary(&mut self) -> Option&lt;f64&gt; {
+        match self.peek()? {
+            Tok::Plus => { self.next(); self.unary() }
+            Tok::Minus => { self.next(); Some(-self.unary()?) }
+            _ => self.primary(),
+        }
+    }
+
+    // primary := number | '(' expr ')'
+    fn primary(&mut self) -> Option&lt;f64&gt; {
+        match self.next()? {
+            Tok::Num(n) => Some(n),
+            Tok::LParen => {
+                let v = self.expr()?;
+                (self.next()? == Tok::RParen).then_some(v)
+            }
+            _ => None,
+        }
+    }
+}</code></pre>
+<p>
+  This is <strong>mutual recursion</strong> — the first time in this
+  project a function's own definition calls back into something that,
+  directly or indirectly, can call it again. <code>expr</code> calls
+  <code>term</code>, which calls <code>unary</code>, which calls
+  <code>primary</code>, which — only for a parenthesized sub-expression —
+  calls <code>expr</code> right back. Four functions, each one small and
+  individually easy to read, but the <em>combination</em> is what parses
+  arbitrarily nested, correctly-precedenced arithmetic. No function here
+  is more than about ten lines.
+</p>
+<p>
+  Two small new pieces: <code>self.next()?</code> inside
+  <code>primary</code>'s <code>Tok::LParen</code> arm calls
+  <code>next()</code> to consume what should be the closing <code>)</code>
+  — the <code>?</code> bails out with <code>None</code> if there's no
+  token left at all (an unterminated paren, e.g. <code>"(2 + 3"</code>).
+  <code>(self.next()? == Tok::RParen).then_some(v)</code> is
+  <code>bool::then_some</code>: <code>true</code> becomes
+  <code>Some(v)</code>, <code>false</code> becomes <code>None</code> — a
+  compact way to say "only succeed if that token was really <code>)</code>."
+</p>
+
+<h2>5. Wiring it in: try expr first, fall through otherwise</h2>
+<pre><code>fn label_of(bin_ops: usize, only_op: Option&lt;Tok&gt;) -> &'static str {
+    if bin_ops == 1 {
+        match only_op {
+            Some(Tok::Plus) => "sum",
+            Some(Tok::Minus) => "difference",
+            Some(Tok::Star) => "product",
+            Some(Tok::Slash) => "quotient",
+            _ => "result",
+        }
+    } else {
+        "result"
+    }
+}
+
+pub fn evaluate_labelled(s: &str) -> Option&lt;(f64, &'static str)&gt; {
+    let toks = lex(s)?;
+    let mut p = Parser { toks: &toks, pos: 0, bin_ops: 0, only_op: None };
+    let v = p.expr()?;
+    if p.pos != toks.len() || p.bin_ops == 0 {
+        return None;
+    }
+    Some((v, label_of(p.bin_ops, p.only_op)))
+}</code></pre>
+<p>
+  <code>label_of</code> is the exact same shape as <code>decode</code>'s
+  <code>label_of</code> from Lesson 0012 — reused idea, new numbers.
+  <code>p.pos != toks.len()</code> is a completeness check: if the parser
+  stopped before consuming every token (e.g. <code>"5 3"</code>, or a
+  trailing garbage token), the input wasn't really one clean expression,
+  so reject it rather than silently accepting a partial parse.
+  <code>p.bin_ops == 0</code> rejects a <em>bare</em> number
+  (<code>"20"</code> alone) — deliberately, so it still falls through to
+  the existing NL <code>Single</code> path exactly as before, unchanged.
+</p>
+<p>
+  One label quirk worth knowing about before you write a test that
+  surprises you: <code>label_of</code> only special-cases <em>exactly
+  one</em> binary op. <code>"9 - 3 - 1"</code> has two
+  <code>Minus</code>es — <code>bin_ops == 2</code> — so it gets the
+  generic <code>"result"</code> label, not <code>"difference"</code>,
+  even though every op is the same. This matches the reference exactly
+  (not a bug you're introducing); <code>only_op</code> tracking "are all
+  ops the same" exists but <code>label_of</code> doesn't currently use it
+  for anything beyond the single-op case.
+</p>
+<pre><code>pub fn parse(input: &str) -> Result&lt;Answer, ParseError&gt; {
+    if let Some((value, label)) = crate::expr::evaluate_labelled(input) {
+        return Ok(Answer { value, label, currency: None, side: CurrencySide::Suffix, unit: None });
+    }
+    let tokens = tokenize(input);
+    // ...unchanged from here down...
+}</code></pre>
+<p>
+  That's the entire integration — one early return, zero changes to
+  <code>tokenize</code>/<code>embed</code>/<code>attend</code>/<code>decode</code>.
+  <code>"5 + 3"</code> now answers via <code>expr.rs</code> instead of the
+  NL pipeline, but produces the identical <code>"sum is 8"</code> — you
+  can verify this switched paths without changing behavior. Anything with
+  a letter, a <code>$</code>, a <code>%</code>, or a bare number falls
+  straight through, unaffected.
+</p>
+
+<h2>6. Your task</h2>
+<h3>Spec</h3>
+<table>
+  <tr><th>Input</th><th>Output sentence</th><th>Why</th></tr>
+  <tr><td><code>"2 + 3 * 4"</code></td><td><code>"result is 14"</code></td><td>precedence: term consumes 3*4 first</td></tr>
+  <tr><td><code>"(2 + 3) * 4"</code></td><td><code>"result is 20"</code></td><td>parens override precedence</td></tr>
+  <tr><td><code>"10 / 2 - 3"</code></td><td><code>"result is 2"</code></td><td>left-to-right at equal precedence (not 10/(2-3))</td></tr>
+  <tr><td><code>"5 + 3"</code></td><td><code>"sum is 8"</code></td><td>single op still gets a real label; identical to before this lesson (regression)</td></tr>
+  <tr><td><code>"5 + -3"</code></td><td><code>"sum is 2"</code></td><td>unary minus inside an expression</td></tr>
+  <tr><td><code>"20"</code></td><td><code>"result is 20"</code></td><td>bare number: bin_ops == 0, falls through to NL Single (regression)</td></tr>
+  <tr><td><code>"2 dogs - 1 dog"</code></td><td><code>"difference is 1 dog"</code></td><td>letters in input → lex fails → falls through untouched (regression)</td></tr>
+  <tr><td><code>"10 tax 7%"</code></td><td><code>"result is 10.7"</code></td><td>letters/% → lex fails → falls through untouched (regression)</td></tr>
+</table>
+
+<h3>Skeleton</h3>
+<pre><code>// src/expr.rs -- new file
+
+enum Tok { /* TODO -- see section 3 */ }
+
+fn lex(s: &str) -> Option&lt;Vec&lt;Tok&gt;&gt; { /* TODO -- see section 3 */ }
+
+struct Parser&lt;'a&gt; {
+    toks: &'a [Tok],
+    pos: usize,
+    bin_ops: usize,
+    only_op: Option&lt;Tok&gt;,
+}
+
+impl&lt;'a&gt; Parser&lt;'a&gt; {
+    fn peek(&self) -> Option&lt;Tok&gt; { /* TODO */ }
+    fn next(&mut self) -> Option&lt;Tok&gt; { /* TODO */ }
+    fn note_binop(&mut self, t: Tok) { /* TODO */ }
+    fn expr(&mut self) -> Option&lt;f64&gt; { /* TODO -- see section 4 */ }
+    fn term(&mut self) -> Option&lt;f64&gt; { /* TODO -- see section 4 */ }
+    fn unary(&mut self) -> Option&lt;f64&gt; { /* TODO -- see section 4 */ }
+    fn primary(&mut self) -> Option&lt;f64&gt; { /* TODO -- see section 4 */ }
+}
+
+fn label_of(bin_ops: usize, only_op: Option&lt;Tok&gt;) -> &'static str { /* TODO -- see section 5 */ }
+
+pub fn evaluate_labelled(s: &str) -> Option&lt;(f64, &'static str)&gt; { /* TODO -- see section 5 */ }</code></pre>
+<pre><code>// src/lib.rs -- TODO: add `pub mod expr;`
+
+// src/transformer.rs -- Calculator::parse -- TODO: add the fast-path
+// early-return from section 5, before the existing `let tokens = ...` line</code></pre>
+
+<h3>Definition of done</h3>
+<ul class="checklist">
+  <li><code>src/expr.rs</code> created with <code>Tok</code>, <code>lex</code>, <code>Parser</code> (all four grammar methods), <code>label_of</code>, and <code>evaluate_labelled</code>.</li>
+  <li><code>lib.rs</code> declares <code>pub mod expr;</code>.</li>
+  <li><code>Calculator::parse</code> tries <code>expr::evaluate_labelled</code> first, falling through unchanged otherwise.</li>
+  <li>Tests cover every row of the spec table above, including all three regression rows (bare number, noun sentence, tax sentence).</li>
+  <li>At least one test confirms a malformed expression (mismatched parens, e.g. <code>"(2 + 3"</code>, or a trailing operator, e.g. <code>"5 +"</code>) makes <code>evaluate_labelled</code> return <code>None</code> — don't assert what <code>Calculator::parse</code> does with it beyond that; per section 2, it falls through to the pre-existing (separately-scoped) NL behavior, not a rejection.</li>
+  <li><code>cargo test</code> is green.</li>
+  <li>Add a couple of the precedence/parens inputs from the spec table to <code>src/main.rs</code>'s demo list, and confirm <code>cargo run</code> visibly shows <code>2 + 3 * 4 -&gt; result is 14</code> — worth actually seeing the bug from section 1 fixed, not just passing in a test.</li>
+</ul>
+<div class="cmd">cargo test</div>
+
+<details>
+<summary>Hint: "2 + 3 * 4" still gives the wrong answer</summary>
+<p>
+  Check <code>Calculator::parse</code> first — if the
+  <code>expr::evaluate_labelled</code> early-return isn't wired in (or is
+  wired in <em>after</em> the existing <code>tokenize</code> call instead
+  of before it), the old NL pipeline still claims the input first and
+  <code>expr.rs</code> never gets a turn. If that's fine, check
+  <code>term</code>'s loop — precedence only works if <code>term</code>
+  calls <code>unary</code> (not <code>primary</code> directly) at the top,
+  since <code>unary</code> is what lets a minus sign appear on either side
+  of a <code>*</code>/<code>/</code>.
+</p>
+</details>
+
+<details>
+<summary>Hint: infinite loop / stack overflow</summary>
+<p>
+  Every grammar method must consume at least one token before it can
+  legally return <code>None</code> and let the caller retry — the classic
+  mutual-recursion bug is a method that calls itself again without having
+  advanced <code>self.pos</code> at all. Double check <code>primary</code>
+  always calls <code>self.next()</code> (directly, or via
+  <code>unary</code>) before doing anything else.
+</p>
+</details>
+
+<div class="ask-teacher">
+  If <code>"(2 + 3"</code> (missing close-paren) doesn't behave the way
+  you expect, remember section 2's caveat: <code>expr.rs</code> correctly
+  refuses it (<code>evaluate_labelled</code> returns <code>None</code>),
+  but that just routes it to the <em>old</em> NL pipeline underneath,
+  which has no way to know the input was malformed math rather than plain
+  noise — it currently answers with whatever bare number it can still
+  find. That's expected, pre-existing behavior, not something to chase
+  down inside <code>expr.rs</code> itself.
+</div>
+
+<h2>7. Check your understanding</h2>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q1. Where does operator precedence actually come from in this parser -- is there a table of priorities anywhere?</div>
+  <div class="options">
+    <button class="option" data-correct="false">Yes -- there's an implicit numeric priority assigned to each Tok variant that the parser checks before deciding what to do</button>
+    <button class="option" data-correct="true">No table at all -- precedence falls out entirely from which method calls which. term() (handling * and /) is called by expr() before expr() does any + or - work, so by the time expr() sees a value, every tighter-binding operation inside it has already been fully resolved by a lower method</button>
+    <button class="option" data-correct="false">Precedence comes from left-to-right token order in the input string, the same way the old try_arith worked</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>This is the core insight of the whole lesson: four small,
+    individually simple functions, arranged in a specific calling order,
+    produce correct precedence as an emergent property -- nobody had to
+    encode "* binds tighter than +" as data anywhere.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q2. Why can primary() contain a call back to expr(), when expr() is what called term() which called unary() which called primary() in the first place?</div>
+  <div class="options">
+    <button class="option" data-correct="false">It can't -- this would cause infinite recursion and is a bug in the design</button>
+    <button class="option" data-correct="true">Because primary()'s call to expr() only happens inside the '(' branch, after consuming a real LParen token -- it's parsing a brand new, fully self-contained sub-expression between that paren and its matching close-paren, which is exactly what lets parentheses nest arbitrarily deep without a fixed limit</button>
+    <button class="option" data-correct="false">Rust automatically detects and prevents the recursive call at compile time, converting it into a loop</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>Each recursive call to <code>expr()</code> operates on the tokens
+    strictly inside one matched pair of parens -- <code>self.pos</code>
+    always advances, so the recursion is bounded by how many characters
+    of real input there are, not infinite.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q3. "(2 + 3" (no closing paren) makes expr::evaluate_labelled return None. Does that mean Calculator::parse rejects it as invalid math?</div>
+  <div class="options">
+    <button class="option" data-correct="false">Yes -- returning None from evaluate_labelled means Calculator::parse returns Err(ParseError::Unknown)</button>
+    <button class="option" data-correct="true">No -- evaluate_labelled returning None just means expr.rs doesn't claim the input; Calculator::parse then falls through to the pre-existing NL pipeline, which has no way to distinguish "malformed math" from ordinary noise and currently answers with whatever bare number it can salvage ("result is 3")</button>
+    <button class="option" data-correct="false">Calculator::parse retries the expression with a more permissive parser before falling back to NL</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>This is the honest caveat from section 2: <code>expr.rs</code>'s
+    <code>None</code> only means "not my job" -- it says nothing about
+    whether the NL fallback underneath will handle it gracefully. That gap
+    is the same pre-existing, already-logged "reject, don't guess"
+    limitation from Milestone B, not something new this lesson broke.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q4. Why does term()'s division arm check `if d == 0.0 { return None; }` instead of letting Rust divide and produce infinity?</div>
+  <div class="options">
+    <button class="option" data-correct="false">Rust panics on integer division by zero and this prevents that panic for f64 too</button>
+    <button class="option" data-correct="true">f64 division by zero doesn't panic -- it silently produces inf, which is a real, valid f64 value that would flow through as a technically-successful (but nonsensical) answer. The explicit check turns a silent, confusing inf into an honest None instead.</button>
+    <button class="option" data-correct="false">Without the check, term() would infinite-loop trying to compute the division</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>Worth knowing precisely what this guard does and doesn't fix: it
+    stops <code>expr.rs</code> itself from ever producing <code>inf</code>.
+    It does <em>not</em> currently stop <code>Calculator::parse("5 / 0")</code>
+    from answering <code>"quotient is inf"</code> anyway -- that input has
+    zero binary ops of the kind <code>expr.rs</code> even reaches (a
+    single <code>/</code> is one op, so it does reach it... trace it
+    yourself: does <code>evaluate_labelled("5 / 0")</code> return
+    <code>None</code>? What does <code>Calculator::parse</code> do
+    <em>after</em> that <code>None</code>?). This is a genuinely good
+    question to verify by actually running, not assuming.</p>
+  </div>
+</div>
+
+<h2>What's next</h2>
+<p>
+  Lesson 0016 extends this exact grammar with the power operator
+  (<code>^</code>, right-associative), implicit multiplication
+  (<code>2(3)</code>, <code>2 pi</code>), and a small function/constant
+  set (<code>sin</code>/<code>sqrt</code>/<code>pi</code>/…) — reference
+  <code>.plans/07-more-operators.md</code>. The grammar you just built is
+  the foundation it slots into: one new precedence level between
+  <code>unary</code> and <code>primary</code>, not a rewrite. After that,
+  the LaTeX preprocessor (<code>latex.rs</code>) and the numeric-limit
+  capstone remain, both building on <code>expr.rs</code> directly.
+</p>
+
+<footer>
+  Reference docs: <code>../reference/rust-syntax-cheatsheet.html</code> ·
+  <code>../reference/latcal-pipeline-map.html</code><br>
+  Source of truth: <a href="https://github.com/lidm0707/latent-calculator/blob/main/.plans/04-full-math-expression.md">github.com/lidm0707/latent-calculator — .plans/04-full-math-expression.md</a> ·
+  <a href="https://craftinginterpreters.com/parsing-expressions.html">Crafting Interpreters — "Parsing Expressions"</a>
+</footer>
+
+<script>
+document.querySelectorAll('[data-quiz]').forEach(function (quiz) {
+  var options = quiz.querySelectorAll('.option');
+  var explain = quiz.querySelector('.explain');
+  var verdict = quiz.querySelector('.verdict');
+  options.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var isCorrect = btn.getAttribute('data-correct') === 'true';
+      options.forEach(function (b) { b.disabled = true; });
+      btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+      if (!isCorrect) {
+        options.forEach(function (b) {
+          if (b.getAttribute('data-correct') === 'true') b.classList.add('correct');
+        });
+      }
+      verdict.textContent = isCorrect ? 'Correct.' : 'Not quite.';
+      verdict.className = 'verdict ' + (isCorrect ? 'good-text' : 'bad-text');
+      explain.classList.add('show');
+    });
+  });
+});
+</script>
+
+</body>
+</html>

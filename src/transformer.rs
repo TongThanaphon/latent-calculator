@@ -1,4 +1,7 @@
-use crate::tokenizer::{ArithOp, Currency, CurrencySide, Token, is_count_unit, tokenize};
+use crate::{
+    expr::evaluate_labelled,
+    tokenizer::{ArithOp, Currency, CurrencySide, Token, is_count_unit, tokenize},
+};
 
 const N_FEATURES: usize = 10;
 const N_CLASSES: usize = 6;
@@ -123,6 +126,16 @@ pub struct Calculator;
 
 impl Calculator {
     pub fn parse(input: &str) -> Result<Answer, ParseError> {
+        if let Some((value, label)) = evaluate_labelled(input) {
+            return Ok(Answer {
+                value,
+                label,
+                currency: None,
+                side: CurrencySide::Suffix,
+                unit: None,
+            });
+        }
+
         let tokens = tokenize(input);
         let state = embed(&tokens);
         let latent = attend(&state);
@@ -691,6 +704,79 @@ mod tests {
                 .unwrap()
                 .to_sentence(),
             "result is 33232.1"
+        );
+    }
+
+    #[test]
+    fn percent_price_discount() {
+        assert_eq!(
+            attend(&embed(&tokenize("5 discount 10%"))),
+            Latent::PercentPrice {
+                price: 5.0,
+                percent: 10.0,
+                dir: PercentDir::Discount,
+                currency: None,
+                side: CurrencySide::Suffix
+            }
+        );
+
+        assert_eq!(
+            Calculator::parse("5 discount 10%").unwrap().to_sentence(),
+            "result is 4.5"
+        );
+    }
+
+    #[test]
+    fn percent_price_without_percent_symbol() {
+        // "10 tax 7" -- no "%" anywhere -- reads the trailing bare number
+        // as the rate via try_precent_price's rate_idx fallback.
+        assert_eq!(
+            Calculator::parse("10 tax 7").unwrap().to_sentence(),
+            "result is 10.7"
+        );
+    }
+
+    #[test]
+    fn tax_and_discount_words_not_captured_as_noun() {
+        // Proves the section-3b fix directly: "tax"/"vat"/"discount"
+        // must never end up in State.units, or they'd get echoed in the
+        // answer like a subject noun ("result is 10 tax").
+        assert_eq!(
+            embed(&tokenize("10 tax")),
+            State {
+                numbers: vec![10.0],
+                has_tax: true,
+                ..Default::default()
+            }
+        );
+        assert_eq!(
+            embed(&tokenize("10 vat")),
+            State {
+                numbers: vec![10.0],
+                has_tax: true,
+                ..Default::default()
+            }
+        );
+        assert_eq!(
+            embed(&tokenize("10 discount")),
+            State {
+                numbers: vec![10.0],
+                has_discount: true,
+                ..Default::default()
+            }
+        );
+    }
+
+    #[test]
+    fn test_precendence() {
+        assert_eq!(
+            Calculator::parse("2 + 3 * 4").unwrap().to_sentence(),
+            "result is 14"
+        );
+
+        assert_eq!(
+            Calculator::parse("(2 + 3) * 4").unwrap().to_sentence(),
+            "result is 20"
         );
     }
 }
