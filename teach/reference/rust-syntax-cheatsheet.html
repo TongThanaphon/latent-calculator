@@ -601,6 +601,51 @@ format!("{snapped}")    // captured identifier, same as format!("{}", snapped)</
   <p>Arithmetic input is always ASCII, so <code>expr::lex</code> indexes <code>s.as_bytes()</code> directly and matches <code>b'0'..=b'9'</code> etc., skipping the UTF-8-width bookkeeping <code>tokenizer.rs</code> needed for multi-byte currency symbols.</p>
 </div>
 
+<h2>From Lesson 0016 — power and implicit multiplication</h2>
+
+<div class="entry">
+  <span class="term">right-associativity via recursion, vs. left-associativity via a loop</span>
+  <span class="from">Crafting Interpreters — "Parsing Expressions"</span>
+  <p><code>expr</code>/<code>term</code> fold left-to-right with a <code>loop</code> (each pass multiplies/adds into an accumulator) — left-associative. <code>power</code> instead recurses on its right side (<code>self.unary()</code>, which can fall back through to another <code>power</code>) — right-associative. No flag or table anywhere decides this; it falls out of loop vs. recursion.</p>
+<pre>fn power(&mut self) -> Option&lt;f64&gt; {
+    let base = self.primary()?;
+    if matches!(self.peek(), Some(Tok::Caret)) {
+        self.next();
+        let exp = self.unary()?;  // recursion, not a loop -> right-assoc
+        apply_pow(base, exp)
+    } else {
+        Some(base)
+    }
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term">inserting a new precedence level between two existing grammar rules</span>
+  <span class="from">this project</span>
+  <p>Adding <code>power</code> required exactly one other change to existing code: <code>unary</code>'s fallback arm now calls <code>self.power()</code> instead of <code>self.primary()</code> directly. Every other method (<code>expr</code>, <code>term</code>, <code>primary</code>) is untouched — a new precedence tier slots in as a middleman, without the caller or callee needing to know it exists.</p>
+</div>
+
+<div class="entry">
+  <span class="term">a guard clause reused one layer up (<code>apply_pow</code> after Lesson 0015's division guard)</span>
+  <span class="from">this project</span>
+  <p><code>f64::powf</code> never panics but can silently return <code>inf</code> (e.g. <code>0.0f64.powf(-1.0)</code>) — the same "technically valid float, practically nonsense" shape as division by zero. Same fix, applied again: check for it explicitly, return <code>None</code> instead of letting <code>inf</code> flow through as a false success.</p>
+<pre>fn apply_pow(base: f64, exp: f64) -> Option&lt;f64&gt; {
+    if base == 0.0 && exp < 0.0 { return None; }
+    let r = base.powf(exp);
+    r.is_finite().then_some(r)
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term">a match guard reused to add an operator-free operation (implicit multiplication)</span>
+  <span class="from">this project</span>
+  <p><code>term</code>'s loop gains a third arm, keyed on a predicate (<code>is_implicit_starter</code>) instead of a specific token — matching "does the next token signal a new value?" rather than one fixed variant. It calls <code>note_binop(Tok::Star)</code> exactly like a real <code>*</code> would, so downstream code (<code>label_of</code>) can't tell the two apart — and doesn't need to, since they really are the same operation.</p>
+<pre>Some(t) if is_implicit_starter(t) => {
+    self.note_binop(Tok::Star);
+    acc *= self.unary()?;   // no self.next() -- the '(' is still there for primary to consume
+}</pre>
+</div>
+
 <footer style="margin-top:3rem; color:var(--sub); font-size:0.82rem; border-top:1px solid var(--line); padding-top:1rem;">
   See also <code>../reference/latcal-pipeline-map.html</code> for the architecture this syntax is building toward.
 </footer>

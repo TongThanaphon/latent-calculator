@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lesson 0016 — expr.rs, Part 2: Power and Implicit Multiplication</title>
+<style>
+  :root {
+    --ink: #1b1d1f;
+    --sub: #5b6167;
+    --line: #e3e6e9;
+    --accent: #4263eb;
+    --accent-ink: #2f4bc4;
+    --accent-bg: #eef1fd;
+    --code-bg: #f4f4f5;
+    --good: #157a3d;
+    --good-bg: #eafaf0;
+    --bad: #b3261e;
+    --bad-bg: #fdecea;
+    --warn-bg: #fff8ec;
+    --warn-line: #f0dcae;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+    line-height: 1.6;
+    font-size: 16.5px;
+  }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.78rem;
+    color: var(--accent-ink);
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  h1 { font-size: 1.9rem; margin: 0 0 0.3rem; }
+  .tagline { color: var(--sub); font-size: 1.02rem; margin-top: 0; }
+  h2 {
+    font-size: 1.25rem;
+    margin-top: 2.6rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 2px solid var(--line);
+  }
+  h3 { font-size: 1.05rem; margin-top: 1.6rem; }
+  p { margin: 0.7rem 0; }
+  code {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    background: var(--code-bg);
+    padding: 0.1em 0.4em;
+    border-radius: 4px;
+    font-size: 0.88em;
+  }
+  pre {
+    background: var(--code-bg);
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    font-size: 0.87rem;
+    line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .callout {
+    background: var(--accent-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .callout strong { color: var(--accent-ink); }
+  .recap {
+    background: var(--good-bg);
+    border-left: 4px solid var(--good);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .milestone {
+    background: linear-gradient(135deg, var(--accent-bg), #fff);
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 1.1rem 1.3rem;
+    margin: 1.6rem 0;
+    font-size: 0.95rem;
+  }
+  .milestone strong { color: var(--accent-ink); }
+  .pipeline-mini {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+    margin: 1rem 0;
+  }
+  .pipeline-mini .here { background: var(--accent); color: #fff; padding: 0.15rem 0.5rem; border-radius: 6px; font-weight: 600; }
+  .pipeline-mini .dim { color: var(--sub); }
+  .pipeline-mini .arrow { color: var(--sub); }
+  table { border-collapse: collapse; width: 100%; margin: 0.9rem 0; font-size: 0.92rem; }
+  th, td { border: 1px solid var(--line); padding: 0.45rem 0.65rem; text-align: left; }
+  th { background: var(--code-bg); }
+  td code, th code { font-size: 0.85em; }
+  details {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    margin: 0.7rem 0;
+  }
+  details summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; }
+  details[open] summary { margin-bottom: 0.5rem; }
+  .checklist { list-style: none; padding: 0; margin: 1rem 0; }
+  .checklist li {
+    padding: 0.5rem 0.7rem 0.5rem 2.1rem;
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.95rem;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li::before {
+    content: "";
+    position: absolute;
+    left: 0.4rem;
+    top: 0.65rem;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--sub);
+    border-radius: 4px;
+  }
+  .quiz {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.1rem 1.2rem 1.3rem;
+    margin: 1.4rem 0;
+  }
+  .quiz .q-title { font-weight: 600; margin-bottom: 0.7rem; }
+  .quiz .options { display: flex; flex-direction: column; gap: 0.5rem; }
+  .quiz .option {
+    text-align: left;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.92rem;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--ink);
+  }
+  .quiz .option:hover:not(:disabled) { border-color: var(--accent); }
+  .quiz .option:disabled { cursor: default; }
+  .quiz .option.correct { background: var(--good-bg); border-color: var(--good); }
+  .quiz .option.incorrect { background: var(--bad-bg); border-color: var(--bad); }
+  .quiz .explain {
+    display: none;
+    margin-top: 0.8rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 8px;
+    background: var(--code-bg);
+    font-size: 0.9rem;
+  }
+  .quiz .explain.show { display: block; }
+  .quiz .explain .verdict { font-weight: 700; }
+  .quiz .explain .verdict.good-text { color: var(--good); }
+  .quiz .explain .verdict.bad-text { color: var(--bad); }
+  .ask-teacher {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-line);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.92rem;
+    margin: 1.4rem 0;
+  }
+  .cmd {
+    background: #1b1d1f;
+    color: #eee;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+  }
+  .repl {
+    background: #1b1d1f;
+    color: #d8e8d8;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+    line-height: 1.6;
+  }
+  .repl .in { color: #7dd3fc; }
+  .repl .out { color: #fff; }
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.3rem;
+    border-top: 1px solid var(--line);
+    color: var(--sub);
+    font-size: 0.85rem;
+  }
+  a { color: var(--accent-ink); }
+</style>
+</head>
+<body>
+
+<div class="eyebrow">Lesson 0016 · Milestone C — expr.rs, part 2 of 2 · extending an existing grammar</div>
+<h1>expr.rs, Part 2: Power and Implicit Multiplication</h1>
+<p class="tagline"><code>"2 ^ 3"</code> and <code>"2(3)"</code> both currently answer <code>Err(Unknown)</code> — <code>expr.rs</code> doesn't recognize either shape yet.</p>
+
+<div class="recap">
+  <strong>Where you left off:</strong> last lesson you built the whole
+  grammar — lexer, four mutually-recursive parser methods, the wiring into
+  <code>Calculator::parse</code>. That was the hard part. Today you're not
+  building a new engine, just slotting two more rules into the one you
+  already have: one new precedence level (<code>power</code>), and one new
+  arm in a loop you already wrote (<code>term</code>). Genuinely smaller
+  than Lesson 0015.
+</div>
+
+<div class="callout">
+  <strong>Why this matters:</strong> right now <code>expr.rs</code> only
+  understands <code>+ - * /</code> and parens. Two very ordinary math
+  shapes fall completely outside that: exponents (<code>2 ^ 3</code>,
+  "two to the third") and the multiplication sign people drop when a
+  paren makes the intent obvious (<code>2(3)</code> means <code>2 * 3</code>
+  to any human reader, but there's no <code>*</code> token between them at
+  all). Verified directly against your own <code>cargo run</code> — both
+  currently return <code>Err(Unknown)</code>, not a wrong number, just "I
+  don't know this."
+</div>
+
+<h2>1. Two things you still can't say</h2>
+<table>
+  <tr><th>Input</th><th>Current output</th><th>After this lesson</th></tr>
+  <tr><td><code>"2 ^ 3"</code></td><td><code>Err(Unknown)</code> — <code>^</code> isn't a recognized character anywhere</td><td><code>"result is 8"</code></td></tr>
+  <tr><td><code>"2(3)"</code></td><td><code>Err(Unknown)</code> — nothing links a number directly against a following <code>(</code></td><td><code>"product is 6"</code></td></tr>
+</table>
+<p>
+  Notice the shape of the gap is different from Lesson 0015's opening bugs.
+  Those were <em>wrong answers</em> — the engine computed something
+  confidently incorrect. These are <em>honest gaps</em> — <code>expr::lex</code>'s
+  self-gating property (any unrecognized character rejects the whole
+  input) is doing exactly its job on <code>^</code>, and <code>2(3)</code>
+  lexes fine (<code>Num, LParen, Num, RParen</code>) but no grammar rule
+  currently says what to do when a number is immediately followed by a
+  <code>(</code> with no operator between them. Both fall straight through
+  to the old NL pipeline, which has no more idea what to do with them
+  either.
+</p>
+
+<h2>2. Reading the plan: <code>.plans/07-more-operators.md</code></h2>
+<p>
+  The reference plan bundles three tasks: the power operator, implicit
+  multiplication, and a set of functions (<code>abs</code>/<code>floor</code>/
+  <code>ceil</code>/<code>asin</code>/<code>acos</code>/<code>atan</code>).
+  This lesson deliberately does only the first two. Here's why that's a
+  real seam and not an arbitrary cut: the reference's own grammar note for
+  implicit multiplication says it triggers when the next token is a
+  "primary-starter" — <code>Num</code>, <code>Const</code>, <code>Func</code>,
+  or <code>LParen</code>. Without functions or constants built yet,
+  <code>Const</code> and <code>Func</code> don't exist as token kinds at
+  all — <code>LParen</code> is the only starter that can possibly apply
+  right now, and the reference's own logic degrades to exactly that
+  cleanly, with nothing half-built. Functions/constants become their own
+  lesson later, once there's a real identifier table to introduce.
+</p>
+<p>
+  Full source:
+  <a href="https://github.com/lidm0707/latent-calculator/blob/main/.plans/07-more-operators.md">.plans/07-more-operators.md</a> ·
+  <a href="https://github.com/lidm0707/latent-calculator/blob/main/src/expr.rs">src/expr.rs</a>
+</p>
+
+<h2>3. One new grammar rule: <code>power</code></h2>
+<p>
+  Last lesson's grammar had four rules. This lesson inserts exactly one
+  more, between <code>unary</code> and <code>primary</code>:
+</p>
+<pre>expr   := term (('+' | '-') term)*
+term   := unary (('*' | '/') unary | &lt;implicit&gt; unary)*
+unary  := ('+' | '-') unary | power
+power  := primary ('^' unary)?        &lt;-- new
+primary:= number | '(' expr ')'</pre>
+<p>
+  Two things to notice before the code. First, <code>unary</code> now
+  calls <code>power</code> instead of calling <code>primary</code>
+  directly — <code>power</code> sits in between, so every value flows
+  through it. Second, the right-hand side of <code>'^'</code> is
+  <code>unary</code>, not <code>power</code> and not <code>primary</code>.
+  That one word choice is what makes <code>^</code>
+  <strong>right-associative</strong>: <code>2 ^ 3 ^ 2</code> parses as
+  <code>2 ^ (3 ^ 2)</code> — <code>512</code> — not
+  <code>(2 ^ 3) ^ 2</code> — <code>64</code>. Compare this to
+  <code>expr</code>/<code>term</code>, which loop (<code>*= self.unary()</code>
+  repeatedly) and are therefore left-associative; <code>power</code>
+  instead recurses back into <code>unary</code> for its right side, which
+  is what lets the exponent tower grow to the right instead of folding
+  left.
+</p>
+<pre><code>// unary := ('+' | '-') unary | power
+fn unary(&mut self) -> Option&lt;f64&gt; {
+    match self.peek()? {
+        Tok::Plus => { self.next(); self.unary() }
+        Tok::Minus => { self.next(); Some(-self.unary()?) }
+        _ => self.power(),   // was self.primary() in Lesson 0015
+    }
+}
+
+// power := primary ('^' unary)?   (right-associative)
+fn power(&mut self) -> Option&lt;f64&gt; {
+    let base = self.primary()?;
+    if matches!(self.peek(), Some(Tok::Caret)) {
+        self.next();
+        self.note_binop(Tok::Caret);
+        let exp = self.unary()?;   // recurse into unary, not power/primary
+        apply_pow(base, exp)
+    } else {
+        Some(base)
+    }
+}</code></pre>
+<p>
+  Trace <code>"2 ^ 2 * 3"</code> to see precedence fall out correctly:
+  <code>term</code> calls <code>unary</code>, which calls <code>power</code>.
+  <code>power</code> reads <code>primary</code> (<code>2</code>), sees the
+  <code>^</code>, and asks <code>unary</code> for the exponent — which
+  resolves to just <code>2</code> (the next token is <code>*</code>, not
+  part of any unary/power chain), giving <code>2 ^ 2 = 4</code>. Control
+  returns to <code>term</code>, which now sees <code>*</code> and
+  multiplies by the next <code>unary</code> (<code>3</code>):
+  <code>4 * 3 = 12</code>. The tokenizer never chose an order — the
+  calling structure did, the same emergent-precedence idea from Lesson
+  0015, one level deeper.
+</p>
+
+<h2>4. Guarding the exponent: <code>apply_pow</code></h2>
+<p>
+  <code>f64::powf</code> never panics, but it happily returns values that
+  are technically valid floats and practically nonsense —
+  <code>0.0f64.powf(-1.0)</code> is <code>inf</code>, the same "silent
+  <code>inf</code>" shape Lesson 0015's division guard existed to avoid.
+  <code>apply_pow</code> applies the identical principle one level up:
+</p>
+<pre><code>fn apply_pow(base: f64, exp: f64) -> Option&lt;f64&gt; {
+    if base == 0.0 && exp < 0.0 {
+        return None;
+    }
+    let r = base.powf(exp);
+    r.is_finite().then_some(r)
+}</code></pre>
+<p>
+  The explicit <code>base == 0.0 &amp;&amp; exp &lt; 0.0</code> check
+  catches the one case worth naming (zero to a negative power — "divide by
+  zero" in disguise); the <code>is_finite()</code> check afterward is a
+  general backstop that also catches anything else that overflows to
+  <code>inf</code>. Both turn a silently-wrong float into an honest
+  <code>None</code>, which then means <code>evaluate_labelled</code>
+  doesn't claim the input, and <code>Calculator::parse</code> falls back
+  to the old pipeline underneath — same "reject, don't guess" shape as
+  before, not a new idea, just reapplied.
+</p>
+
+<h2>5. Implicit multiplication: one new arm in <code>term</code>'s loop</h2>
+<p>
+  <code>term</code>'s loop already knew how to react to <code>*</code> and
+  <code>/</code>. Implicit multiplication adds a third case: if the next
+  token isn't an explicit operator but <em>could start a new value</em>
+  (right now, only <code>(</code> qualifies), treat that exactly like a
+  <code>*</code> was there — multiply, and record it as a binary op for
+  the label the same way an explicit <code>*</code> would.
+</p>
+<pre><code>// term := unary (('*' | '/') unary | &lt;implicit&gt; unary)*
+fn term(&mut self) -> Option&lt;f64&gt; {
+    let mut acc = self.unary()?;
+    loop {
+        match self.peek() {
+            Some(Tok::Star) => { self.next(); self.note_binop(Tok::Star); acc *= self.unary()?; }
+            Some(Tok::Slash) => { /* unchanged from Lesson 0015 */ }
+            Some(t) if is_implicit_starter(t) => {
+                self.note_binop(Tok::Star);   // counted exactly like a real '*'
+                acc *= self.unary()?;          // NOT self.next() first -- the '(' is still there for primary to consume
+            }
+            _ => break,
+        }
+    }
+    Some(acc)
+}
+
+/// Tokens that trigger implicit multiplication when they follow a value at
+/// the term level. A bare number is deliberately excluded ("2 3" stays
+/// ambiguous/rejected); only LParen counts until functions/constants exist.
+fn is_implicit_starter(t: Tok) -> bool {
+    matches!(t, Tok::LParen)
+}</code></pre>
+<p>
+  Two details worth being deliberate about. First, the implicit-mult arm
+  does <strong>not</strong> call <code>self.next()</code> before
+  recursing — unlike the <code>Star</code>/<code>Slash</code> arms, there
+  is no operator token to consume; the <code>(</code> is still sitting
+  there for <code>self.unary()</code> (via <code>power</code> →
+  <code>primary</code>) to read as the start of its own parenthesized
+  expression. Second, <code>is_implicit_starter</code> deliberately
+  excludes a bare <code>Num</code>. <code>"2 3"</code> stays rejected —
+  two adjacent numbers with nothing between them is genuinely ambiguous
+  (typo? missing operator? two separate numbers?), and guessing
+  multiplication there would be exactly the kind of confident wrong guess
+  Lesson 0015 was built to avoid, not introduce.
+</p>
+<p>
+  There's a small labeling consequence worth pre-empting before you write
+  a test that surprises you: <code>"2(3)"</code> and <code>"2 * 3"</code>
+  both call <code>note_binop(Tok::Star)</code>, so both get the label
+  <strong>"product"</strong> — <code>"product is 6"</code> either way. A
+  learner reading the input might expect the dropped-<code>*</code> case
+  to read differently; it doesn't, on purpose, since under the hood it
+  really is the same operation.
+</p>
+
+<h2>6. What still doesn't get caught — and why that's fine</h2>
+<p>
+  <code>"0 ^ -1"</code> is correctly rejected by <code>apply_pow</code> —
+  <code>evaluate_labelled("0 ^ -1")</code> returns <code>None</code>. But
+  watch what <code>Calculator::parse("0 ^ -1")</code> actually returns:
+  <code>"difference is -1"</code>. That is <strong>not</strong>
+  <code>expr.rs</code> silently accepting <code>0 ^ -1</code> — it's the
+  <em>old</em> NL pipeline underneath, which has never heard of
+  <code>^</code>, treating it as noise and reading the rest of the input
+  as plain subtraction: <code>"0 - 1" = -1</code>. Same shape as Lesson
+  0015's <code>"(2 + 3"</code> gap: a correct <code>None</code> from
+  <code>expr.rs</code> only means "not my job," and says nothing about
+  whether whatever answers next will be an honest rejection or a
+  plausible-looking answer to a different, mis-parsed question. Verify
+  this yourself before you assume otherwise — it's the same "don't trust
+  a green test suite over an actual probe" habit from last lesson's
+  <code>b'\n'</code> bug.
+</p>
+
+<h2>7. Your task</h2>
+<h3>Spec</h3>
+<table>
+  <tr><th>Input</th><th>Output sentence</th><th>Why</th></tr>
+  <tr><td><code>"2 ^ 3"</code></td><td><code>"result is 8"</code></td><td>basic power</td></tr>
+  <tr><td><code>"2 ^ 3 ^ 2"</code></td><td><code>"result is 512"</code></td><td>right-associative: <code>2 ^ (3 ^ 2)</code>, not <code>(2 ^ 3) ^ 2 = 64</code></td></tr>
+  <tr><td><code>"2 ^ -1"</code></td><td><code>"result is 0.5"</code></td><td>negative exponent via <code>unary</code> on the right of <code>^</code></td></tr>
+  <tr><td><code>"2 ^ 2 * 3"</code></td><td><code>"result is 12"</code></td><td><code>power</code> binds tighter than <code>*</code>: <code>4 * 3</code>, not <code>2 ^ 6</code></td></tr>
+  <tr><td><code>"0 ^ -1"</code></td><td><code>"difference is -1"</code></td><td><code>apply_pow</code> rejects it; falls through to old NL pipeline's <code>0 - 1</code> (section 6 — not an exponent result at all)</td></tr>
+  <tr><td><code>"2(3)"</code></td><td><code>"product is 6"</code></td><td>implicit multiplication, number then paren</td></tr>
+  <tr><td><code>"(2)(3)"</code></td><td><code>"product is 6"</code></td><td>implicit multiplication, chained parens</td></tr>
+  <tr><td><code>"2(-3)"</code></td><td><code>"product is -6"</code></td><td>unary minus lives inside the parens' own <code>expr</code></td></tr>
+  <tr><td><code>"2 - 3"</code></td><td><code>"difference is -1"</code></td><td>regression: space-separated stays subtraction, <code>term</code> never even reaches the implicit-starter check</td></tr>
+  <tr><td><code>"2 3"</code></td><td><code>Err(Unknown)</code></td><td>bare adjacent numbers still rejected — no operator, no <code>(</code></td></tr>
+</table>
+<p>
+  Plus: everything from Lesson 0015's spec table must still pass unchanged
+  (<code>"2 + 3 * 4"</code>, <code>"(2 + 3) * 4"</code>,
+  <code>"10 / 2 - 3"</code>, the noun/tax fall-through rows, etc.) — this
+  lesson only adds new rules, it doesn't touch the four you already built.
+</p>
+
+<h3>Skeleton</h3>
+<pre><code>// src/expr.rs -- extend, don't rewrite
+
+enum Tok {
+    Num(f64), Plus, Minus, Star, Slash,
+    Caret,     // TODO -- new variant
+    LParen, RParen,
+}
+
+fn lex(s: &str) -> Option&lt;Vec&lt;Tok&gt;&gt; {
+    // TODO -- add a b'^' arm alongside the existing b'+'/b'-'/b'*'/b'/' arms
+}
+
+impl&lt;'a&gt; Parser&lt;'a&gt; {
+    // unary: TODO -- change its primary()-calling arm to call power() instead
+
+    fn power(&mut self) -> Option&lt;f64&gt; {
+        // TODO -- see section 3: primary(), then optionally '^' unary(), right-assoc
+    }
+
+    fn term(&mut self) -> Option&lt;f64&gt; {
+        // TODO -- keep the existing Star/Slash arms, add one more match arm
+        // for `Some(t) if is_implicit_starter(t) => { ... }` -- see section 5
+    }
+
+    // primary: unchanged from Lesson 0015
+}
+
+fn apply_pow(base: f64, exp: f64) -> Option&lt;f64&gt; {
+    // TODO -- see section 4: guard 0^negative, guard non-finite results
+}
+
+fn is_implicit_starter(t: Tok) -> bool {
+    // TODO -- see section 5: matches!(t, Tok::LParen) for now
+}
+
+// label_of, evaluate_labelled: unchanged from Lesson 0015</code></pre>
+
+<h3>Definition of done</h3>
+<ul class="checklist">
+  <li><code>Tok::Caret</code> added; <code>lex</code> recognizes <code>'^'</code>.</li>
+  <li><code>power</code> inserted between <code>unary</code> and <code>primary</code>; <code>unary</code>'s fallback arm calls <code>power</code>, not <code>primary</code> directly.</li>
+  <li><code>power</code>'s exponent side calls <code>self.unary()</code> (not <code>self.power()</code>) — this is what makes <code>^</code> right-associative. Verify with <code>"2 ^ 3 ^ 2"</code>.</li>
+  <li><code>apply_pow</code> guards <code>0.0</code> to a negative exponent and any non-finite result.</li>
+  <li><code>term</code>'s loop gains one more match arm for <code>is_implicit_starter</code>, sitting alongside (not replacing) the existing <code>Star</code>/<code>Slash</code> arms; it calls <code>note_binop(Tok::Star)</code>, exactly like a real <code>*</code>.</li>
+  <li><code>is_implicit_starter</code> matches only <code>Tok::LParen</code> for now; a bare <code>Tok::Num</code> must NOT trigger it (<code>"2 3"</code> stays rejected).</li>
+  <li>Tests cover every row of the spec table above, plus confirm all of Lesson 0015's spec-table rows still pass (regression).</li>
+  <li><code>cargo test</code> and <code>cargo clippy</code> are both clean.</li>
+</ul>
+<div class="cmd">cargo test</div>
+
+<details>
+<summary>Hint: "2 ^ 3 ^ 2" gives 64 instead of 512</summary>
+<p>
+  That's left-associativity, meaning <code>power</code>'s exponent side is
+  calling itself the wrong way — check whether it says
+  <code>self.unary()?</code> or accidentally something that stops at a
+  single <code>primary()</code>. The exponent must be able to contain
+  another full <code>power</code> expression (via <code>unary</code>
+  falling through to <code>power</code> again), not just one bare number.
+</p>
+</details>
+
+<details>
+<summary>Hint: "2(3)" still returns Err(Unknown)</summary>
+<p>
+  Check two places. First, <code>term</code>'s loop needs the new match
+  arm — if it's missing, <code>term</code> just stops as soon as it sees a
+  non-<code>*</code>/<code>/</code> token, same as Lesson 0015. Second,
+  make sure the new arm calls <code>self.unary()</code> directly, without
+  calling <code>self.next()</code> first — the <code>(</code> token still
+  needs to be there for <code>primary</code> to consume as the start of
+  its own sub-expression.
+</p>
+</details>
+
+<div class="ask-teacher">
+  If <code>"0 ^ -1"</code> doesn't behave the way you expect, re-read
+  section 6 before assuming something's broken: <code>expr.rs</code>
+  correctly refuses it, and the answer you see afterward comes from a
+  completely different, older code path re-reading the same characters as
+  ordinary subtraction. That's expected, pre-existing behavior (same shape
+  as Lesson 0015's unterminated-paren gap), not something this lesson is
+  meant to fix.
+</div>
+
+<h2>8. Check your understanding</h2>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q1. "2 ^ 3 ^ 2" evaluates to 512, not 64. What in the code makes it right-associative rather than left-associative?</div>
+  <div class="options">
+    <button class="option" data-correct="false">There's a special right-associativity flag checked before evaluating any Caret token</button>
+    <button class="option" data-correct="true">power()'s exponent side recurses into self.unary() (which can fall through to another power()), instead of looping the way expr()/term() do -- so the rightmost '^' group gets resolved first and everything nests to the right</button>
+    <button class="option" data-correct="false">Rust evaluates exponent operators right-to-left automatically at the language level, the same way it does for assignment operators</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p><code>expr</code>/<code>term</code> use a <code>loop</code> that
+    folds left-to-right by design (left-associative). <code>power</code>
+    instead recurses on its right side, which is the standard way a
+    recursive-descent parser expresses right-associativity without any
+    explicit flag or table.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q2. Why does is_implicit_starter deliberately exclude a bare Tok::Num, so that "2 3" still gets rejected instead of read as "2 * 3"?</div>
+  <div class="options">
+    <button class="option" data-correct="false">Because the lexer can't tell two adjacent numbers apart from one large number</button>
+    <button class="option" data-correct="true">Because two bare numbers with nothing between them is genuinely ambiguous input (missing operator? typo? two separate values?) -- silently guessing multiplication there would be exactly the confident-wrong-guess behavior Lesson 0015 was built to avoid, not a case this lesson should introduce</button>
+    <button class="option" data-correct="false">Because Rust's match ergonomics don't allow Tok::Num to appear in the same guard as Tok::LParen</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>This mirrors the reference's own scoping choice exactly:
+    <code>LParen</code> (and, once built, <code>Const</code>/<code>Func</code>)
+    signal unambiguous intent to start a new value. A bare number does
+    not.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q3. "2(3)" and "2 * 3" both produce the label "product". Why don't they get different labels, given they look different in the input?</div>
+  <div class="options">
+    <button class="option" data-correct="false">They actually do get different labels -- this is a bug you'll need to fix as part of the exercise</button>
+    <button class="option" data-correct="true">Because the implicit-mult arm calls the exact same note_binop(Tok::Star) that a real '*' would -- as far as bin_ops/only_op/label_of are concerned, there is no difference between an explicit and an implicit multiplication; it's genuinely the same operation under the hood</button>
+    <button class="option" data-correct="false">Because label_of specifically checks the original input string for a '*' character before choosing between "product" and "result"</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>Worth internalizing: the label logic only ever sees the abstract
+    op sequence the parser recorded (<code>bin_ops</code>/<code>only_op</code>),
+    never the original characters. Two different-looking inputs that
+    produce the same op sequence get the same label, on purpose.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q4. evaluate_labelled("0 ^ -1") correctly returns None. Does that mean Calculator::parse("0 ^ -1") rejects the input as invalid?</div>
+  <div class="options">
+    <button class="option" data-correct="false">Yes -- None from evaluate_labelled always means Calculator::parse returns Err(ParseError::Unknown)</button>
+    <button class="option" data-correct="true">No -- it falls through to the old NL pipeline, which has never heard of '^' and reads the rest of the input as plain subtraction, answering "difference is -1" -- a real, confidently-produced sentence, just not an answer to the exponent question at all</button>
+    <button class="option" data-correct="false">Calculator::parse retries the expression treating '^' as multiplication before giving up</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>Same shape as Lesson 0015's <code>"(2 + 3"</code> caveat, just with a
+    more plausible-looking wrong answer this time (<code>-1</code> looks
+    like a real result, not an obvious <code>inf</code>). <code>None</code>
+    from <code>expr.rs</code> only ever means "not my job" -- never
+    "reject this."</p>
+  </div>
+</div>
+
+<h2>What's next</h2>
+<p>
+  <code>.plans/07-more-operators.md</code> has one task left: functions
+  and constants (<code>sin</code>/<code>sqrt</code>/<code>pi</code>/etc.).
+  That's a genuinely separable idea — a new identifier table and a new
+  <code>Tok</code> variant for named things, not a change to the grammar
+  shape you already have — which is why it's a lesson of its own rather
+  than bundled here. After that: the LaTeX preprocessor
+  (<code>latex.rs</code>) and the numeric-limit capstone, both building on
+  <code>expr.rs</code> directly.
+</p>
+
+<footer>
+  Reference docs: <code>../reference/rust-syntax-cheatsheet.html</code> ·
+  <code>../reference/latcal-pipeline-map.html</code><br>
+  Source of truth: <a href="https://github.com/lidm0707/latent-calculator/blob/main/.plans/07-more-operators.md">github.com/lidm0707/latent-calculator — .plans/07-more-operators.md</a> ·
+  <a href="https://craftinginterpreters.com/parsing-expressions.html">Crafting Interpreters — "Parsing Expressions"</a>
+</footer>
+
+<script>
+document.querySelectorAll('[data-quiz]').forEach(function (quiz) {
+  var options = quiz.querySelectorAll('.option');
+  var explain = quiz.querySelector('.explain');
+  var verdict = quiz.querySelector('.verdict');
+  options.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var isCorrect = btn.getAttribute('data-correct') === 'true';
+      options.forEach(function (b) { b.disabled = true; });
+      btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+      if (!isCorrect) {
+        options.forEach(function (b) {
+          if (b.getAttribute('data-correct') === 'true') b.classList.add('correct');
+        });
+      }
+      verdict.textContent = isCorrect ? 'Correct.' : 'Not quite.';
+      verdict.className = 'verdict ' + (isCorrect ? 'good-text' : 'bad-text');
+      explain.classList.add('show');
+    });
+  });
+});
+</script>
+
+</body>
+</html>

@@ -202,7 +202,7 @@ corrections earlier in this file.
        keyword-recognition-only half would set `has_tax` with nothing
        consuming it — no working end-to-end result, breaking the
        every-lesson-ends-in-a-runnable-result pattern).
-11. **[PUBLISHED — 0015, not yet done]** Recursive-descent parsing from
+11. **[DONE — 0015]** Recursive-descent parsing from
     scratch (new `expr.rs`): precedence climbing, parentheses, unary minus,
     self-gating lexer — reference `.plans/04-full-math-expression.md`
     (checked directly: functions/constants/power are explicitly out of
@@ -238,12 +238,76 @@ corrections earlier in this file.
     the four grammar functions are one coupled idea, and splitting would
     strand the lexer (the easy, familiar half) away from the parser (where
     all the new weight actually is).
-12. Extending the grammar: power (`^`, right-assoc), implicit
-    multiplication, more functions — reference `.plans/07-more-operators.md`.
-13. LaTeX preprocessing (new `latex.rs`): the string-rewriting-preprocessor
+
+    User's first submission had the core grammar entirely correct
+    (mutual recursion genuinely understood, both opening bugs fixed) but
+    one real bug: `b'n'` instead of `b'\n'` in the lexer's whitespace
+    match — a dropped backslash that silently let a literal `n` character
+    through as if it were whitespace, breaking the self-gating property
+    (`"5 + 3n"` wrongly evaluated instead of falling through). Not caught
+    by the test suite; found by directly probing `Calculator::parse("5 + 3n")`
+    rather than trusting `cargo test`'s green result alone. Reported; user
+    fixed it themselves, confirmed via re-probe. Two Definition-of-Done
+    items (a malformed-expression rejection test, a `main.rs` precedence
+    demo) were flagged once and left open by the user's explicit choice to
+    move on — not pursued further, not blocking. Full account in
+    `learning-records/0016`, including a process note: mid-verification,
+    the agent accidentally destroyed the user's uncommitted work with an
+    overly-broad `git checkout --` (meant to remove a temp probe test,
+    reverted the whole file instead) — fully recovered from the agent's
+    own prior tool output, verified, and now safely committed. No lasting
+    damage, but logged as a reminder to always remove scratch test code
+    with a targeted edit, never a file-level checkout, when other
+    uncommitted changes share the file.
+12. **[PUBLISHED — 0016, not yet done]** `.plans/07-more-operators.md`,
+    split (course correction, same "one thing per lesson" rule as item 10):
+    the reference plan bundles power, implicit multiplication, and
+    functions/constants into one task list, but this lesson does only the
+    first two. Real seam, not an arbitrary cut — the reference's own
+    implicit-mult trigger list is `Num`/`Const`/`Func`/`LParen`; with no
+    `Const`/`Func` token kind built yet, that list degrades cleanly to just
+    `LParen`, with nothing half-built. New grammar rule `power` inserted
+    between `unary` and `primary` (`power := primary ('^' unary)?`,
+    right-associative — exponent side recurses into `unary`, not a loop,
+    which is the whole mechanism); `unary`'s fallback arm now calls
+    `power()` instead of `primary()` directly, everything else in the
+    existing four methods untouched. `apply_pow` reapplies Lesson 0015's
+    division-guard idea one level up (`0.0.powf(negative)` silently gives
+    `inf`, same as `x / 0.0`; guarded explicitly + a general
+    `is_finite()` backstop). Implicit multiplication is one new match arm
+    in `term`'s existing loop, keyed on `is_implicit_starter` (a
+    predicate, not a fixed token) — calls the same `note_binop(Tok::Star)`
+    a real `*` would, so `"2(3)"` and `"2 * 3"` both label `"product"`
+    (flagged explicitly in the lesson as a pre-empted surprise, not a
+    bug). Deliberately excludes a bare `Tok::Num` as a starter — `"2 3"`
+    stays rejected, matching Lesson 0015's reject-don't-guess principle
+    rather than introducing a new confident-wrong-guess case.
+
+    Verified in a scratch crate: 45/45 tests, `cargo clippy` clean,
+    including new end-to-end `Calculator::parse` coverage (not just
+    `evaluate_labelled`) added specifically after `advisor()` flagged that
+    every drafted test asserted the tuple-returning helper, not the
+    sentence-producing entry point actually shown in the lesson's spec
+    table — same class of gap as Lesson 0015's `"5 / 0"` catch. That check
+    surfaced a real, lesson-worthy case: `"0 ^ -1"` is correctly rejected
+    by `apply_pow`, but `Calculator::parse("0 ^ -1")` still answers
+    `"difference is -1"` — the *old* NL pipeline reading `^` as noise and
+    the rest as plain subtraction, a plausible-looking wrong answer to a
+    different, mis-parsed question (more insidious than Lesson 0015's
+    `"quotient is inf"`, since `-1` doesn't look obviously broken). Framed
+    directly in section 6 and quiz Q4, not hidden. Currently
+    Rust-source-verified only; not yet confirmed against the user's own
+    submitted code (that happens when they build it and this entry moves
+    to DONE with a learning-record).
+13. Functions/constants (`sin`/`sqrt`/`pi`/etc.) — the remaining task from
+    `.plans/07-more-operators.md`, split from item 12 above. Needs a new
+    identifier/name table and a new `Tok` variant for named things — a
+    genuinely separable idea from the grammar-shape work in item 12, not
+    bundled for the same reason items 10.1/10.2 and 12/13 were each split.
+14. LaTeX preprocessing (new `latex.rs`): the string-rewriting-preprocessor
     pattern, and why it's a *preprocessor* rather than baked into the
     tokenizer.
-14. Capstone: numeric limit by closed-form substitution — reference
+15. Capstone: numeric limit by closed-form substitution — reference
     `.plans/08-numerical-limit.md`. Ties `expr.rs` and `transformer.rs`
     together; good "final exam" for the whole mission.
 

@@ -5,6 +5,7 @@ enum Tok {
     Minus,
     Star,
     Slash,
+    Caret,
     LParen,
     RParen,
 }
@@ -17,6 +18,10 @@ fn lex(s: &str) -> Option<Vec<Tok>> {
     while i < bytes.len() {
         match bytes[i] {
             b' ' | b'\t' | b'\n' | b'\r' => {
+                i += 1;
+            }
+            b'^' => {
+                out.push(Tok::Caret);
                 i += 1;
             }
             b'+' => {
@@ -146,6 +151,11 @@ impl<'a> Parser<'a> {
 
                     acc /= d;
                 }
+                Some(t) if is_implicit_starter(t) => {
+                    self.note_binop(Tok::Star);
+
+                    acc *= self.unary()?;
+                }
                 _ => break,
             }
         }
@@ -163,7 +173,20 @@ impl<'a> Parser<'a> {
                 self.next();
                 Some(-self.unary()?)
             }
-            _ => self.primary(),
+            _ => self.power(),
+        }
+    }
+
+    fn power(&mut self) -> Option<f64> {
+        let base = self.primary()?;
+
+        if matches!(self.peek(), Some(Tok::Caret)) {
+            self.next();
+            self.note_binop(Tok::Caret);
+            let exp = self.unary()?;
+            apply_pow(base, exp)
+        } else {
+            Some(base)
         }
     }
 
@@ -177,6 +200,19 @@ impl<'a> Parser<'a> {
             _ => None,
         }
     }
+}
+
+fn apply_pow(base: f64, exp: f64) -> Option<f64> {
+    if base == 0.0 && exp < 0.0 {
+        return None;
+    }
+
+    let r = base.powf(exp);
+    r.is_finite().then_some(r)
+}
+
+fn is_implicit_starter(t: Tok) -> bool {
+    matches!(t, Tok::LParen)
 }
 
 fn label_of(bin_ops: usize, only_op: Option<Tok>) -> &'static str {

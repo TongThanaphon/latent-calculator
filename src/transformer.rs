@@ -779,4 +779,32 @@ mod tests {
             "result is 20"
         );
     }
+
+    #[test]
+    fn test_power_and_implicit_multiplication() {
+        assert_eq!(
+            Calculator::parse("2 ^ 3").unwrap().to_sentence(),
+            "result is 8"
+        );
+
+        assert_eq!(
+            Calculator::parse("2(3)").unwrap().to_sentence(),
+            "product is 6"
+        );
+
+        assert_eq!(
+            Calculator::parse("2 ^ 3 ^ 2").unwrap().to_sentence(),
+            "result is 512"
+        );
+
+        assert_eq!(
+            Calculator::parse("2 ^ -1").unwrap().to_sentence(),
+            "result is 0.5"
+        );
+
+        assert_eq!(
+            Calculator::parse("2 ^ 2 * 3").unwrap().to_sentence(),
+            "result is 12"
+        );
+    }
 }
