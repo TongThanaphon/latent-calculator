@@ -807,4 +807,42 @@ mod tests {
             "result is 12"
         );
     }
+
+    #[test]
+    fn test_constants() {
+        assert_eq!(
+            Calculator::parse("pi").unwrap().to_sentence(),
+            "result is 3.141592654"
+        );
+
+        assert_eq!(
+            Calculator::parse("2 pi").unwrap().to_sentence(),
+            "product is 6.283185307"
+        );
+
+        assert_eq!(
+            Calculator::parse("2 * pi").unwrap().to_sentence(),
+            "product is 6.283185307"
+        );
+    }
+
+    #[test]
+    fn test_functions() {
+        assert_eq!(
+            Calculator::parse("sqrt(2)").unwrap().to_sentence(),
+            "result is 1.414213562"
+        );
+
+        assert_eq!(
+            Calculator::parse("3 sqrt(4)").unwrap().to_sentence(),
+            "result is 6"
+        );
+
+        assert_eq!(
+            Calculator::parse("sin(0) + 1").unwrap().to_sentence(),
+            "result is 1"
+        );
+
+        assert_eq!(Calculator::parse("sqrt(-1)"), Err(ParseError::Unknown));
+    }
 }

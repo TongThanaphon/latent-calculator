@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lesson 0017 — expr.rs, Part 3: Functions and Constants</title>
+<style>
+  :root {
+    --ink: #1b1d1f;
+    --sub: #5b6167;
+    --line: #e3e6e9;
+    --accent: #4263eb;
+    --accent-ink: #2f4bc4;
+    --accent-bg: #eef1fd;
+    --code-bg: #f4f4f5;
+    --good: #157a3d;
+    --good-bg: #eafaf0;
+    --bad: #b3261e;
+    --bad-bg: #fdecea;
+    --warn-bg: #fff8ec;
+    --warn-line: #f0dcae;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+    line-height: 1.6;
+    font-size: 16.5px;
+  }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.78rem;
+    color: var(--accent-ink);
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  h1 { font-size: 1.9rem; margin: 0 0 0.3rem; }
+  .tagline { color: var(--sub); font-size: 1.02rem; margin-top: 0; }
+  h2 {
+    font-size: 1.25rem;
+    margin-top: 2.6rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 2px solid var(--line);
+  }
+  h3 { font-size: 1.05rem; margin-top: 1.6rem; }
+  p { margin: 0.7rem 0; }
+  code {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    background: var(--code-bg);
+    padding: 0.1em 0.4em;
+    border-radius: 4px;
+    font-size: 0.88em;
+  }
+  pre {
+    background: var(--code-bg);
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    font-size: 0.87rem;
+    line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .callout {
+    background: var(--accent-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .callout strong { color: var(--accent-ink); }
+  .recap {
+    background: var(--good-bg);
+    border-left: 4px solid var(--good);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .milestone {
+    background: linear-gradient(135deg, var(--accent-bg), #fff);
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 1.1rem 1.3rem;
+    margin: 1.6rem 0;
+    font-size: 0.95rem;
+  }
+  .milestone strong { color: var(--accent-ink); }
+  .pipeline-mini {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+    margin: 1rem 0;
+  }
+  .pipeline-mini .here { background: var(--accent); color: #fff; padding: 0.15rem 0.5rem; border-radius: 6px; font-weight: 600; }
+  .pipeline-mini .dim { color: var(--sub); }
+  .pipeline-mini .arrow { color: var(--sub); }
+  table { border-collapse: collapse; width: 100%; margin: 0.9rem 0; font-size: 0.92rem; }
+  th, td { border: 1px solid var(--line); padding: 0.45rem 0.65rem; text-align: left; }
+  th { background: var(--code-bg); }
+  td code, th code { font-size: 0.85em; }
+  details {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    margin: 0.7rem 0;
+  }
+  details summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; }
+  details[open] summary { margin-bottom: 0.5rem; }
+  .checklist { list-style: none; padding: 0; margin: 1rem 0; }
+  .checklist li {
+    padding: 0.5rem 0.7rem 0.5rem 2.1rem;
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.95rem;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li::before {
+    content: "";
+    position: absolute;
+    left: 0.4rem;
+    top: 0.65rem;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--sub);
+    border-radius: 4px;
+  }
+  .quiz {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.1rem 1.2rem 1.3rem;
+    margin: 1.4rem 0;
+  }
+  .quiz .q-title { font-weight: 600; margin-bottom: 0.7rem; }
+  .quiz .options { display: flex; flex-direction: column; gap: 0.5rem; }
+  .quiz .option {
+    text-align: left;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.92rem;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--ink);
+  }
+  .quiz .option:hover:not(:disabled) { border-color: var(--accent); }
+  .quiz .option:disabled { cursor: default; }
+  .quiz .option.correct { background: var(--good-bg); border-color: var(--good); }
+  .quiz .option.incorrect { background: var(--bad-bg); border-color: var(--bad); }
+  .quiz .explain {
+    display: none;
+    margin-top: 0.8rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 8px;
+    background: var(--code-bg);
+    font-size: 0.9rem;
+  }
+  .quiz .explain.show { display: block; }
+  .quiz .explain .verdict { font-weight: 700; }
+  .quiz .explain .verdict.good-text { color: var(--good); }
+  .quiz .explain .verdict.bad-text { color: var(--bad); }
+  .ask-teacher {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-line);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.92rem;
+    margin: 1.4rem 0;
+  }
+  .cmd {
+    background: #1b1d1f;
+    color: #eee;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+  }
+  .repl {
+    background: #1b1d1f;
+    color: #d8e8d8;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+    line-height: 1.6;
+  }
+  .repl .in { color: #7dd3fc; }
+  .repl .out { color: #fff; }
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.3rem;
+    border-top: 1px solid var(--line);
+    color: var(--sub);
+    font-size: 0.85rem;
+  }
+  a { color: var(--accent-ink); }
+</style>
+</head>
+<body>
+
+<div class="eyebrow">Lesson 0017 · Milestone C — expr.rs, part 3 · letters enter a self-gating lexer for the first time</div>
+<h1>expr.rs, Part 3: Functions and Constants</h1>
+<p class="tagline"><code>"2 pi"</code> currently answers <code>"result is 2 pi"</code> — <code>pi</code> is being read as a noun, not a number.</p>
+
+<div class="recap">
+  <strong>Where you left off:</strong> Lessons 0015–0016 built the whole
+  grammar and slotted two more precedence levels into it — each was purely
+  additive, no existing method signature changed. This lesson is a
+  different shape: <code>label_of</code> gains a new parameter and the
+  rejection rule inside <code>evaluate_labelled</code> changes, because for
+  the first time <code>expr::lex</code> has to recognize <em>letters</em>
+  — <code>pi</code>, <code>sin</code>, <code>sqrt</code> — not just digits
+  and symbols. Worth reading carefully rather than pattern-matching against
+  last lesson's "just add one arm" shape.
+</div>
+
+<div class="callout">
+  <strong>Why this matters:</strong> <code>pi</code>, <code>e</code>,
+  <code>sin</code>, <code>sqrt</code> are ordinary math vocabulary — but
+  right now <code>expr::lex</code> rejects <em>any</em> letter outright,
+  which is exactly what has correctly protected <code>"2 dogs"</code> and
+  <code>"5 plus 3"</code> from being misread this whole time. So today's
+  work is genuinely two-sided: teach the lexer a small, fixed set of
+  letter-words <em>without</em> weakening the guarantee that protects
+  everything else. Get the fixed set right and self-gating still holds;
+  get it wrong and words like <code>"pies"</code> or <code>"login"</code>
+  could start behaving strangely.
+</div>
+
+<h2>1. Two different kinds of gaps, verified</h2>
+<table>
+  <tr><th>Input</th><th>Current output</th><th>After this lesson</th></tr>
+  <tr><td><code>"pi"</code></td><td><code>Err(Unknown)</code></td><td><code>"result is 3.141592654"</code></td></tr>
+  <tr><td><code>"sqrt(2)"</code></td><td><code>Err(Unknown)</code></td><td><code>"result is 1.414213562"</code></td></tr>
+  <tr><td><code>"sin(0)"</code></td><td><code>Err(Unknown)</code></td><td><code>"result is 0"</code></td></tr>
+  <tr><td><code>"2 pi"</code></td><td><code>"result is 2 pi"</code> — a real, wrong answer</td><td><code>"product is 6.283185307"</code></td></tr>
+</table>
+<p>
+  That last row is the interesting one, and it's a genuine bug in the
+  spirit of Lesson 0015's opening three, not just an honest "can't do
+  this yet" gap like Lesson 0016's opener. Trace why: <code>expr::lex</code>
+  sees the letter <code>p</code> in <code>"2 pi"</code> and rejects the
+  whole input immediately (today's lexer knows no letters at all), so it
+  falls through to the old NL pipeline. That pipeline's <code>embed</code>
+  — built all the way back in Lesson 0013 — sees a number followed by a
+  bare alphabetic word that isn't a tax/discount keyword and isn't a count
+  unit, and does exactly what it was built to do: treats <code>"pi"</code>
+  as a <em>noun</em>, the same mechanism that makes <code>"2 dogs"</code>
+  work. The sentence gets built correctly, using entirely correct,
+  well-tested code — just answering a question nobody asked. <code>pi</code>
+  isn't a noun; it's a number expr.rs doesn't know about yet.
+</p>
+
+<h2>2. Reading the plan — a correction to this course's own roadmap</h2>
+<p>
+  Worth being transparent about a mistake in how this lesson was scoped.
+  The roadmap previously pointed only at
+  <a href="https://github.com/lidm0707/latent-calculator/blob/main/.plans/07-more-operators.md"><code>.plans/07-more-operators.md</code></a>'s
+  function task — <em>"add <code>abs</code>/<code>floor</code>/<code>ceil</code>/<code>asin</code>/<code>acos</code>/<code>atan</code>"</em>.
+  Read literally, that only makes sense as an addition to a base set that
+  doesn't exist yet in this project. That base set —
+  <code>pi</code>/<code>e</code> plus
+  <code>sin</code>/<code>cos</code>/<code>tan</code>/<code>sqrt</code>/<code>log</code>/<code>ln</code>/<code>exp</code>
+  — actually comes from an earlier plan this roadmap had never accounted
+  for:
+  <a href="https://github.com/lidm0707/latent-calculator/blob/main/.plans/06-functions-and-honest-rejection.md"><code>.plans/06-functions-and-honest-rejection.md</code></a>.
+  This lesson builds that plan's first three tasks: constants, the first
+  function batch, and refining the "what counts as a bare number" gate.
+  Plan 06's fourth task — tightening the noise gate, i.e. "reject, don't
+  guess" as a first-class rule — is deliberately <strong>not</strong> part
+  of this lesson. It isn't an <code>expr.rs</code> change at all; it's the
+  same plausibility-gate work already logged as an optional item after
+  Milestone B, and deserves its own lesson rather than being bolted on
+  here.
+</p>
+<p>
+  The six extra functions from <code>.plans/07</code>
+  (<code>abs</code>/<code>floor</code>/<code>ceil</code>/<code>asin</code>/<code>acos</code>/<code>atan</code>)
+  add no new concept over what this lesson already builds — same
+  <code>FuncKind</code> variant, same lexer entry, same
+  <code>apply_func</code> match arm, just six more of them. They're an
+  optional line in this lesson's Definition of Done, not a lesson of
+  their own.
+</p>
+
+<h2>3. Letters inside a self-gating lexer</h2>
+<p>
+  <code>expr::lex</code>'s entire safety property has always rested on one
+  sentence: anything it doesn't recognize rejects the <em>whole</em> input.
+  Extending it to letters means adding exactly one more character class —
+  scan a full run of alphabetic characters, then check that whole word
+  against a small, fixed table. If the word isn't in the table, the self-gate
+  still fires exactly as before.
+</p>
+<pre><code>b'a'..=b'z' | b'A'..=b'Z' => {
+    let start = i;
+    while i < bytes.len() && bytes[i].is_ascii_alphabetic() {
+        i += 1;
+    }
+    let name = &s[start..i];
+
+    match name.to_ascii_lowercase().as_str() {
+        "pi" => out.push(Tok::Const(std::f64::consts::PI)),
+        "e" => out.push(Tok::Const(std::f64::consts::E)),
+        "sin" => out.push(Tok::Func(FuncKind::Sin)),
+        "cos" => out.push(Tok::Func(FuncKind::Cos)),
+        "tan" => out.push(Tok::Func(FuncKind::Tan)),
+        "sqrt" => out.push(Tok::Func(FuncKind::Sqrt)),
+        "log" => out.push(Tok::Func(FuncKind::Log)),
+        "ln" => out.push(Tok::Func(FuncKind::Ln)),
+        "exp" => out.push(Tok::Func(FuncKind::Exp)),
+        _ => return None,   // any other word -- whole input rejected, same as before
+    }
+}</code></pre>
+<p>
+  Notice the match is against the <strong>whole scanned word</strong>, not
+  a prefix — <code>"pies"</code> scans as one identifier
+  <code>"pies"</code>, which isn't in the table, so it rejects the whole
+  input just like any other unrecognized word would. There's no way for
+  <code>"pi"</code>-as-a-prefix to accidentally fire inside a longer word;
+  the <code>while</code> loop always consumes the entire alphabetic run
+  before anything gets checked.
+</p>
+
+<h2>4. Two new <code>Tok</code> shapes: a value vs. a name</h2>
+<p>
+  A constant and a function need different things carried inside their
+  token, because of when their numeric value becomes known:
+</p>
+<pre><code>enum FuncKind { Sin, Cos, Tan, Sqrt, Log, Ln, Exp }
+
+enum Tok {
+    Num(f64),
+    Const(f64),        // value is already known at lex time
+    Func(FuncKind),     // which function -- value needs an argument first
+    Plus, Minus, Star, Slash, Caret, LParen, RParen,
+}</code></pre>
+<p>
+  <code>pi</code> resolves to its <code>f64</code> value the instant the
+  lexer recognizes the word — <code>Tok::Const(std::f64::consts::PI)</code>
+  carries that number around exactly like <code>Tok::Num</code> would.
+  <code>sin</code>, on the other hand, isn't a value at all until it's
+  applied to something — <code>Tok::Func(FuncKind::Sin)</code> only
+  carries <em>which</em> function; the actual computation has to wait for
+  the parser to find the argument.
+</p>
+
+<h2>5. <code>primary</code> grows two more cases</h2>
+<pre><code>fn primary(&mut self) -> Option&lt;f64&gt; {
+    match self.next()? {
+        Tok::Num(n) => Some(n),
+        Tok::Const(c) => {
+            self.has_const = true;
+            Some(c)
+        }
+        Tok::Func(f) => {
+            self.has_func = true;
+            (self.next()? == Tok::LParen).then_some(())?;
+            let v = self.expr()?;
+            (self.next()? == Tok::RParen).then_some(())?;
+            apply_func(f, v)
+        }
+        Tok::LParen => {
+            let v = self.expr()?;
+            (self.next()? == Tok::RParen).then_some(v)
+        }
+        _ => None,
+    }
+}</code></pre>
+<p>
+  <code>Tok::Const</code> is the easy case — return the number, done
+  (plus flip a flag, more on that in section 7). <code>Tok::Func</code> is
+  genuinely new: it's the first <code>primary</code> case that
+  <strong>requires</strong> a specific following token before it can do
+  anything. <code>(self.next()? == Tok::LParen).then_some(())?</code>
+  demands an immediate <code>(</code> — <code>sin 5</code> (no parens) is
+  rejected right here, not parsed as something unexpected. Once the paren
+  is confirmed, <code>self.expr()?</code> recursively parses whatever's
+  inside as a full sub-expression (so <code>sin(1 + 2)</code> just works,
+  no special casing), the closing <code>)</code> is required the same way
+  <code>Tok::LParen</code>'s own case already required one, and
+  <code>apply_func</code> turns the argument into a result.
+</p>
+
+<h2>6. <code>apply_func</code>: one guard per function's real domain</h2>
+<p>
+  Same reject-don't-guess principle as Lesson 0016's <code>apply_pow</code>,
+  applied per function. <code>sqrt</code>, <code>log</code>, and
+  <code>ln</code> are only defined for part of the real numbers —
+  outside that domain, reject rather than return a nonsense float.
+</p>
+<pre><code>fn apply_func(f: FuncKind, v: f64) -> Option&lt;f64&gt; {
+    let r = match f {
+        FuncKind::Sin => v.sin(),
+        FuncKind::Cos => v.cos(),
+        FuncKind::Tan => v.tan(),
+        FuncKind::Sqrt if v >= 0.0 => v.sqrt(),
+        FuncKind::Log if v > 0.0 => v.log10(),
+        FuncKind::Ln if v > 0.0 => v.ln(),
+        FuncKind::Exp => v.exp(),
+        _ => return None,   // domain guard failed -- sqrt(-1), log(-5), ln(0)
+    };
+    r.is_finite().then_some(r)
+}</code></pre>
+<p>
+  The match arm guards (<code>if v &gt;= 0.0</code>, <code>if v &gt; 0.0</code>)
+  read almost like the domain restrictions from a math textbook, because
+  that's exactly what they are. If a guarded arm's condition fails, Rust
+  falls through to the catch-all <code>_ =&gt; return None</code> — no
+  separate <code>if</code> statement needed for each one.
+  <code>r.is_finite().then_some(r)</code> is the same general backstop
+  from Lesson 0016's <code>apply_pow</code>, catching anything else that
+  slips through as <code>inf</code>/<code>NaN</code>.
+</p>
+
+<h2>7. Three small consequences of letting letters in</h2>
+<p>
+  <strong>(a) Implicit multiplication grows to match.</strong> Lesson
+  0016's <code>is_implicit_starter</code> comment said outright: "only
+  <code>LParen</code> counts until functions/constants exist." They exist
+  now — closing that gap is a one-line change:
+</p>
+<pre><code>fn is_implicit_starter(t: Tok) -> bool {
+    matches!(t, Tok::Const(_) | Tok::Func(_) | Tok::LParen)
+}</code></pre>
+<p>
+  This is what makes <code>"2 pi"</code> and <code>"3 sqrt(4)"</code>
+  multiply correctly instead of failing to lex at all.
+</p>
+<p>
+  <strong>(b) The "bare number" gate needs a new condition.</strong> A
+  lone <code>"20"</code> has zero binary ops and should fall through to
+  the NL <code>Single</code> path, unchanged since Lesson 0015. But a lone
+  <code>"pi"</code> also has zero binary ops — and it's a completely real
+  result, not a value that needs falling through anywhere. The gate has to
+  tell these apart:
+</p>
+<pre><code>if p.pos != toks.len() || (p.bin_ops == 0 && !p.has_func && !p.has_const) {
+    return None;
+}</code></pre>
+<p>
+  <code>has_func</code>/<code>has_const</code> are two new fields on
+  <code>Parser</code>, flipped to <code>true</code> the moment
+  <code>primary</code> consumes a <code>Tok::Const</code> or
+  <code>Tok::Func</code>. A bare number still rejects (falls through to
+  NL, as always); a bare constant or function call no longer does.
+</p>
+<p>
+  <strong>(c) <code>label_of</code> gains a parameter — and treats
+  constants and functions differently on purpose.</strong>
+</p>
+<pre><code>fn label_of(bin_ops: usize, only_op: Option&lt;Tok&gt;, has_func: bool) -&gt; &amp;'static str {
+    if !has_func &amp;&amp; bin_ops == 1 {
+        match only_op {
+            Some(Tok::Plus) =&gt; "sum",
+            Some(Tok::Minus) =&gt; "difference",
+            Some(Tok::Star) =&gt; "product",
+            Some(Tok::Slash) =&gt; "quotient",
+            _ =&gt; "result",
+        }
+    } else {
+        "result"
+    }
+}</code></pre>
+<p>
+  Verified directly: <code>"2 * pi"</code> still labels
+  <strong>"product"</strong> (a constant behaves just like a plain number
+  here — <code>has_func</code> is <code>false</code>, so the specific-label
+  branch still runs), but <code>"sin(0) + 1"</code> labels
+  <strong>"result"</strong>, not "sum" — <code>has_func</code> is
+  <code>true</code>, so the generic label wins even though there's exactly
+  one binary op. The reference's distinction: a bare constant is just a
+  stand-in number, but a function call is a bigger computational step in
+  its own right, so anything involving one gets the honest, unassuming
+  "result" label rather than borrowing a specific op-name that might not
+  fit. Also verified: this applies to the whole expression, not just the
+  outermost operator — <code>"3 sqrt(4)"</code> (implicit multiplication,
+  <code>sqrt</code> nested inside) still labels "result", not "product",
+  because <code>has_func</code> gets set the moment <code>primary</code>
+  sees the function call anywhere in the parse.
+</p>
+
+<h2>8. The domain-guard gap — this time, a cleaner fallthrough</h2>
+<p>
+  <code>"sqrt(-1)"</code> is correctly rejected by <code>apply_func</code>
+  — <code>evaluate_labelled("sqrt(-1)")</code> returns <code>None</code>.
+  Same "not my job" caveat as every prior lesson's honest gap — but this
+  time, verify what actually happens next rather than assuming it repeats
+  Lesson 0016's surprise. <code>Calculator::parse("sqrt(-1)")</code>
+  returns <code>Err(Unknown)</code> — a clean, honest rejection, not a
+  plausible-looking wrong answer. The old NL pipeline has no vocabulary
+  for <code>sqrt</code> or parentheses either, so this time both layers
+  agree there's nothing to say. Worth confirming yourself rather than
+  assuming every fallthrough gap looks like <code>"0 ^ -1"</code> did —
+  it doesn't, and the only way to know which shape a given gap takes is to
+  actually run it.
+</p>
+
+<h2>9. Your task</h2>
+<h3>Spec</h3>
+<table>
+  <tr><th>Input</th><th>Output sentence</th><th>Why</th></tr>
+  <tr><td><code>"pi"</code></td><td><code>"result is 3.141592654"</code></td><td>lone constant, 0 bin_ops, still a real result</td></tr>
+  <tr><td><code>"sqrt(2)"</code></td><td><code>"result is 1.414213562"</code></td><td>lone function call</td></tr>
+  <tr><td><code>"2 pi"</code></td><td><code>"product is 6.283185307"</code></td><td>implicit multiplication with a constant</td></tr>
+  <tr><td><code>"2 * pi"</code></td><td><code>"product is 6.283185307"</code></td><td>explicit multiplication with a constant — same label either way</td></tr>
+  <tr><td><code>"3 sqrt(4)"</code></td><td><code>"result is 6"</code></td><td>implicit multiplication <em>with a function</em> — label forced to "result", not "product"</td></tr>
+  <tr><td><code>"sin(0) + 1"</code></td><td><code>"result is 1"</code></td><td>function call forces the generic label even though bin_ops == 1</td></tr>
+  <tr><td><code>"sqrt(-1)"</code></td><td><code>Err(Unknown)</code></td><td>domain guard rejects it; old NL pipeline has no idea either (section 8)</td></tr>
+  <tr><td><code>"sin(x)"</code></td><td><code>Err(Unknown)</code></td><td>unrecognized identifier -- whole lex fails, same self-gating as any unknown word</td></tr>
+  <tr><td><code>"2 dogs - 1 dog"</code></td><td><code>"difference is 1 dog"</code></td><td>regression -- "dogs"/"dog" aren't in the identifier table, lex still fails cleanly</td></tr>
+  <tr><td><code>"10 tax 7%"</code></td><td><code>"result is 10.7"</code></td><td>regression, unchanged</td></tr>
+</table>
+<p>
+  Plus: every Lesson 0015/0016 spec row must still pass, and every
+  Lesson 0013/0014 NL sentence (noun retention, tax/discount) must still
+  answer exactly as before — this is the lesson where that's genuinely at
+  risk for the first time, so don't skip re-running them.
+</p>
+
+<h3>Skeleton</h3>
+<pre><code>// src/expr.rs -- extend, don't rewrite
+
+enum FuncKind { Sin, Cos, Tan, Sqrt, Log, Ln, Exp }   // TODO -- new
+
+enum Tok {
+    Num(f64),
+    Const(f64),   // TODO -- new
+    Func(FuncKind), // TODO -- new
+    Plus, Minus, Star, Slash, Caret, LParen, RParen,
+}
+
+fn lex(s: &str) -> Option&lt;Vec&lt;Tok&gt;&gt; {
+    // TODO -- add a b'a'..=b'z' | b'A'..=b'Z' arm; see section 3
+}
+
+struct Parser&lt;'a&gt; {
+    toks: &'a [Tok],
+    pos: usize,
+    bin_ops: usize,
+    only_op: Option&lt;Tok&gt;,
+    has_func: bool,   // TODO -- new
+    has_const: bool,  // TODO -- new
+}
+
+impl&lt;'a&gt; Parser&lt;'a&gt; {
+    // expr, term, unary, power: unchanged from Lesson 0016, EXCEPT
+    // is_implicit_starter (below) needs updating
+
+    fn primary(&mut self) -> Option&lt;f64&gt; {
+        // TODO -- add Tok::Const and Tok::Func arms; see section 5
+    }
+}
+
+fn apply_func(f: FuncKind, v: f64) -> Option&lt;f64&gt; {
+    // TODO -- see section 6: one guarded match arm per function
+}
+
+fn is_implicit_starter(t: Tok) -> bool {
+    // TODO -- extend to Tok::Const(_) | Tok::Func(_) | Tok::LParen
+}
+
+fn label_of(bin_ops: usize, only_op: Option&lt;Tok&gt;, has_func: bool) -> &'static str {
+    // TODO -- add the has_func condition; see section 7c
+}
+
+pub fn evaluate_labelled(s: &str) -> Option&lt;(f64, &'static str)&gt; {
+    // TODO -- update the rejection gate; see section 7b
+}</code></pre>
+
+<h3>Definition of done</h3>
+<ul class="checklist">
+  <li><code>FuncKind</code> and two new <code>Tok</code> variants (<code>Const</code>, <code>Func</code>) added.</li>
+  <li><code>lex</code> recognizes <code>pi</code>, <code>e</code>, <code>sin</code>, <code>cos</code>, <code>tan</code>, <code>sqrt</code>, <code>log</code>, <code>ln</code>, <code>exp</code> (case-insensitive), rejecting the whole input for any other letter-word.</li>
+  <li><code>primary</code> handles <code>Tok::Const</code> (return the value, set <code>has_const</code>) and <code>Tok::Func</code> (require <code>(</code>, parse the argument via <code>self.expr()</code>, require <code>)</code>, call <code>apply_func</code>, set <code>has_func</code>).</li>
+  <li><code>apply_func</code> guards <code>sqrt</code>/<code>log</code>/<code>ln</code>'s real domains and rejects non-finite results.</li>
+  <li><code>is_implicit_starter</code> extended to include <code>Tok::Const</code> and <code>Tok::Func</code>.</li>
+  <li><code>label_of</code> takes a <code>has_func</code> parameter; any expression involving a function call labels <code>"result"</code> regardless of <code>bin_ops</code>.</li>
+  <li><code>evaluate_labelled</code>'s rejection gate updated so a lone constant or function call is <em>not</em> treated like a bare number.</li>
+  <li>Tests cover every spec-table row above, <strong>plus a full regression pass of Lesson 0013–0016 inputs through <code>Calculator::parse(...).to_sentence()</code></strong> — not just <code>evaluate_labelled</code>. This is the check that actually catches a word accidentally getting stolen from the NL pipeline.</li>
+  <li><code>cargo test</code> and <code>cargo clippy</code> both clean.</li>
+  <li><em>Optional:</em> extend <code>FuncKind</code>/the lexer table/<code>apply_func</code> with <code>abs</code>, <code>floor</code>, <code>ceil</code>, <code>asin</code>, <code>acos</code>, <code>atan</code> (same pattern, no new concept — this is <code>.plans/07</code>'s remaining task).</li>
+</ul>
+<div class="cmd">cargo test</div>
+
+<details>
+<summary>Hint: "2 pi" still gives "result is 2 pi" (the noun-echo bug)</summary>
+<p>
+  That means <code>expr::lex</code> is still rejecting the input before
+  it ever reaches your new identifier-matching arm — double check the new
+  <code>b'a'..=b'z' | b'A'..=b'Z'</code> arm is actually inside the same
+  top-level <code>match bytes[i] { ... }</code> as the digit/operator
+  arms, not accidentally placed somewhere it's unreachable.
+</p>
+</details>
+
+<details>
+<summary>Hint: "5 dogs" or "10 tax 7%" started behaving differently</summary>
+<p>
+  This is exactly the risk section 3 warned about. Check your identifier
+  match's fallback arm is <code>_ =&gt; return None</code> (rejecting the
+  <em>whole</em> lex), not something that skips just the unrecognized word
+  and keeps going — a partial-skip would silently break the self-gating
+  guarantee every fallthrough in this project depends on.
+</p>
+</details>
+
+<div class="ask-teacher">
+  If <code>"sin(5"</code> (missing close-paren) or <code>"sin 5"</code>
+  (missing parens entirely) doesn't reject the way you expect, re-read
+  section 5: <code>Tok::Func</code>'s arm in <code>primary</code>
+  specifically requires an immediate <code>LParen</code> right after the
+  function token, via <code>(self.next()? == Tok::LParen).then_some(())?</code>
+  — if that check isn't there (or checks the wrong token), a function
+  without proper parens won't be rejected the way the spec expects.
+</div>
+
+<h2>10. Check your understanding</h2>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q1. Why does the lexer's new letter-handling arm reject the WHOLE input on an unrecognized word like "alpha", instead of just skipping that one word and continuing?</div>
+  <div class="options">
+    <button class="option" data-correct="false">Because Rust's match syntax doesn't allow skipping a single token inside a loop</button>
+    <button class="option" data-correct="true">Because expr::lex's entire safety guarantee is "unrecognized input rejects everything" -- that's what lets Calculator::parse try it first, on every input, without risk. A partial skip would silently break that guarantee and let malformed or NL input leak partway through the arithmetic evaluator</button>
+    <button class="option" data-correct="false">Because skipping unrecognized words would make the lexer too slow for longer inputs</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>Same self-gating principle from Lesson 0015, now proven to extend
+    cleanly to a whole new character class (letters) without weakening
+    it — verified by confirming zero regressions across every NL input
+    from Lessons 0013-0016.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q2. Why does evaluate_labelled need a new condition (!has_func && !has_const) in its rejection gate, when Lesson 0015's bin_ops == 0 check already handled bare numbers correctly?</div>
+  <div class="options">
+    <button class="option" data-correct="false">It doesn't need one -- bin_ops == 0 already correctly rejects "pi" and "sqrt(2)" the same way it rejects "20"</button>
+    <button class="option" data-correct="true">Because a lone "pi" or "sqrt(2)" also has bin_ops == 0 (no binary operator at all) but IS a genuine, meaningful result -- unlike a lone "20", which should fall through to the NL Single path. Without the new condition, these would be wrongly rejected and fall through to the same noun-echo bug section 1 opened with</button>
+    <button class="option" data-correct="false">Because has_func and has_const are needed to prevent a stack overflow when parsing nested function calls</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>This is the direct consequence of constants/functions being able to
+    stand alone as a complete, valid expression with zero binary
+    operators -- something no earlier token type in this grammar could
+    do.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q3. "2 * pi" labels "product", but "sin(0) + 1" labels "result" -- both have exactly one binary operator. Why the difference?</div>
+  <div class="options">
+    <button class="option" data-correct="false">It's inconsistent -- this is a bug you should fix as part of the exercise</button>
+    <button class="option" data-correct="true">label_of's has_func condition only cares whether a FUNCTION was called anywhere in the expression, not whether a constant was used. A constant behaves just like a plain number for labeling purposes ("2 * pi" really is a product); a function call is treated as enough of its own computation that the result gets the honest, generic label instead of borrowing a specific op-name</button>
+    <button class="option" data-correct="false">"product" and "result" are actually the same label internally, just displayed differently depending on which operator was used</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>Worth having verified this directly rather than guessing --
+    "3 sqrt(4)" (implicit multiplication with a nested function call)
+    also labels "result", confirming has_func applies to the whole parsed
+    expression, not just whichever operator sits at the very top.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q4. evaluate_labelled("sqrt(-1)") correctly returns None. Based on what you learned in Lesson 0016 about "0 ^ -1", what would you guess Calculator::parse("sqrt(-1)") returns -- and does it actually match?</div>
+  <div class="options">
+    <button class="option" data-correct="false">It must produce another plausible-looking wrong answer, the same shape as "0 ^ -1" -> "difference is -1", since every prior fallthrough gap in this project has looked that way</button>
+    <button class="option" data-correct="true">Not necessarily the same shape -- verified directly, Calculator::parse("sqrt(-1)") returns Err(Unknown), a clean rejection, because the old NL pipeline has no vocabulary for "sqrt" or parentheses either. Each fallthrough gap has to be checked on its own; assuming they all look like the last one you saw is exactly the kind of guess this project keeps warning against</button>
+    <button class="option" data-correct="false">Calculator::parse retries with abs() applied to the argument before giving up</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>The point of this question is the trap in option 1, not the trivia
+    in option 2 -- pattern-matching "this gap will look like the last
+    gap" is a reasonable guess but not a substitute for actually running
+    it, which is the whole discipline this course has been building
+    lesson over lesson.</p>
+  </div>
+</div>
+
+<h2>What's next</h2>
+<p>
+  Two threads remain. First, the "reject, don't guess" noise gate deferred
+  from section 2 (Plan 06's task 3) — the same plausibility-gate idea
+  logged as optional after Milestone B, now with a much more concrete
+  motivating example: <code>"2 pi"</code>'s noun-echo bug from section 1
+  is precisely the kind of confidently-wrong answer that gate exists to
+  catch. Second, <code>.plans/07</code>'s six extra functions (optional in
+  this lesson's Definition of Done) — a natural warm-up exercise before
+  moving on to the LaTeX preprocessor (<code>latex.rs</code>) and the
+  numeric-limit capstone, both of which build on the <code>expr.rs</code>
+  you now have nearly all of.
+</p>
+
+<footer>
+  Reference docs: <code>../reference/rust-syntax-cheatsheet.html</code> ·
+  <code>../reference/latcal-pipeline-map.html</code><br>
+  Source of truth: <a href="https://github.com/lidm0707/latent-calculator/blob/main/.plans/06-functions-and-honest-rejection.md">github.com/lidm0707/latent-calculator — .plans/06-functions-and-honest-rejection.md</a> ·
+  <a href="https://github.com/lidm0707/latent-calculator/blob/main/src/expr.rs">src/expr.rs</a>
+</footer>
+
+<script>
+document.querySelectorAll('[data-quiz]').forEach(function (quiz) {
+  var options = quiz.querySelectorAll('.option');
+  var explain = quiz.querySelector('.explain');
+  var verdict = quiz.querySelector('.verdict');
+  options.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var isCorrect = btn.getAttribute('data-correct') === 'true';
+      options.forEach(function (b) { b.disabled = true; });
+      btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+      if (!isCorrect) {
+        options.forEach(function (b) {
+          if (b.getAttribute('data-correct') === 'true') b.classList.add('correct');
+        });
+      }
+      verdict.textContent = isCorrect ? 'Correct.' : 'Not quite.';
+      verdict.className = 'verdict ' + (isCorrect ? 'good-text' : 'bad-text');
+      explain.classList.add('show');
+    });
+  });
+});
+</script>
+
+</body>
+</html>

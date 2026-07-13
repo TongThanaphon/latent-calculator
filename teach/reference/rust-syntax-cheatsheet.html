@@ -646,6 +646,47 @@ format!("{snapped}")    // captured identifier, same as format!("{}", snapped)</
 }</pre>
 </div>
 
+<h2>From Lesson 0017 — functions and constants</h2>
+
+<div class="entry">
+  <span class="term">scanning a whole identifier before matching it (not per-character)</span>
+  <span class="from">this project</span>
+  <p>Unlike single-character tokens (<code>+</code>, <code>(</code>), a keyword needs its entire run of letters consumed first, then the whole slice checked against a table — matching one character at a time would false-positive on any word sharing a prefix with a keyword (e.g. <code>"pies"</code> starting with <code>"pi"</code>).</p>
+<pre>let start = i;
+while i < bytes.len() && bytes[i].is_ascii_alphabetic() { i += 1; }
+let name = &s[start..i];
+match name.to_ascii_lowercase().as_str() {
+    "pi" => out.push(Tok::Const(std::f64::consts::PI)),
+    // ...
+    _ => return None,  // whole word unrecognized -> whole input rejected
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term">a token that already carries its value vs. one that carries a name</span>
+  <span class="from">this project</span>
+  <p><code>Tok::Const(f64)</code> resolves to a number the instant the lexer sees it (like <code>Tok::Num</code>); <code>Tok::Func(FuncKind)</code> only carries <em>which</em> function — its value doesn't exist until the parser finds an argument to apply it to. Same enum, two different relationships to "have I been evaluated yet."</p>
+</div>
+
+<div class="entry">
+  <span class="term">requiring a specific token via <code>then_some(())?</code></span>
+  <span class="from">this project, extending Lesson 0015's <code>then_some</code></span>
+  <p><code>(self.next()? == Tok::LParen).then_some(())?</code> demands the very next token be exactly <code>LParen</code> or the whole parse bails — <code>then_some(())</code> (unit, not a value) is used purely for its pass/fail effect via the trailing <code>?</code>, not for the value it carries.</p>
+<pre>Tok::Func(f) => {
+    self.has_func = true;
+    (self.next()? == Tok::LParen).then_some(())?;   // sin without '(' is rejected here
+    let v = self.expr()?;
+    (self.next()? == Tok::RParen).then_some(())?;
+    apply_func(f, v)
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term">guard clauses inside a match arm, with a shared fallback</span>
+  <span class="from">Rust Book ch18.3</span>
+  <p><code>FuncKind::Sqrt if v >= 0.0 => v.sqrt()</code> only matches when both the variant <em>and</em> the guard condition hold; if the guard fails, matching continues to the next arm — here, a shared <code>_ => return None</code> catches every domain violation (<code>sqrt</code> of a negative, <code>ln</code> of zero) without a separate <code>if</code> per function.</p>
+</div>
+
 <footer style="margin-top:3rem; color:var(--sub); font-size:0.82rem; border-top:1px solid var(--line); padding-top:1rem;">
   See also <code>../reference/latcal-pipeline-map.html</code> for the architecture this syntax is building toward.
 </footer>

@@ -1,4 +1,15 @@
 #[derive(Debug, Clone, Copy, PartialEq)]
+enum FuncKind {
+    Sin,
+    Cos,
+    Tan,
+    Sqrt,
+    Log,
+    Ln,
+    Exp,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 enum Tok {
     Num(f64),
     Plus,
@@ -8,6 +19,8 @@ enum Tok {
     Caret,
     LParen,
     RParen,
+    Const(f64),
+    Func(FuncKind),
 }
 
 fn lex(s: &str) -> Option<Vec<Tok>> {
@@ -70,6 +83,27 @@ fn lex(s: &str) -> Option<Vec<Tok>> {
 
                 out.push(Tok::Num(v));
             }
+            b'a'..=b'z' | b'A'..=b'Z' => {
+                let start = i;
+                while i < bytes.len() && bytes[i].is_ascii_alphabetic() {
+                    i += 1;
+                }
+
+                let name = &s[start..i];
+
+                match name.to_ascii_lowercase().as_str() {
+                    "pi" => out.push(Tok::Const(std::f64::consts::PI)),
+                    "e" => out.push(Tok::Const(std::f64::consts::E)),
+                    "sin" => out.push(Tok::Func(FuncKind::Sin)),
+                    "cos" => out.push(Tok::Func(FuncKind::Cos)),
+                    "tan" => out.push(Tok::Func(FuncKind::Tan)),
+                    "sqrt" => out.push(Tok::Func(FuncKind::Sqrt)),
+                    "log" => out.push(Tok::Func(FuncKind::Log)),
+                    "ln" => out.push(Tok::Func(FuncKind::Ln)),
+                    "exp" => out.push(Tok::Func(FuncKind::Exp)),
+                    _ => return None,
+                }
+            }
             _ => {
                 return None;
             }
@@ -85,6 +119,8 @@ struct Parser<'a> {
     pos: usize,
     bin_ops: usize,
     only_op: Option<Tok>,
+    has_func: bool,
+    has_const: bool,
 }
 
 impl<'a> Parser<'a> {
@@ -197,9 +233,37 @@ impl<'a> Parser<'a> {
                 let v = self.expr()?;
                 (self.next()? == Tok::RParen).then_some(v)
             }
+            Tok::Const(c) => {
+                self.has_const = true;
+
+                Some(c)
+            }
+            Tok::Func(f) => {
+                self.has_func = true;
+                (self.next()? == Tok::LParen).then_some(())?;
+                let v = self.expr()?;
+                (self.next()? == Tok::RParen).then_some(())?;
+
+                apply_func(f, v)
+            }
             _ => None,
         }
     }
+}
+
+fn apply_func(f: FuncKind, v: f64) -> Option<f64> {
+    let r = match f {
+        FuncKind::Sin => v.sin(),
+        FuncKind::Cos => v.cos(),
+        FuncKind::Tan => v.tan(),
+        FuncKind::Sqrt if v >= 0.0 => v.sqrt(),
+        FuncKind::Log if v > 0.0 => v.log10(),
+        FuncKind::Ln if v > 0.0 => v.ln(),
+        FuncKind::Exp => v.exp(),
+        _ => return None,
+    };
+
+    r.is_finite().then_some(r)
 }
 
 fn apply_pow(base: f64, exp: f64) -> Option<f64> {
@@ -212,11 +276,11 @@ fn apply_pow(base: f64, exp: f64) -> Option<f64> {
 }
 
 fn is_implicit_starter(t: Tok) -> bool {
-    matches!(t, Tok::LParen)
+    matches!(t, Tok::Const(_) | Tok::Func(_) | Tok::LParen)
 }
 
-fn label_of(bin_ops: usize, only_op: Option<Tok>) -> &'static str {
-    if bin_ops == 1 {
+fn label_of(bin_ops: usize, only_op: Option<Tok>, has_func: bool) -> &'static str {
+    if !has_func && bin_ops == 1 {
         match only_op {
             Some(Tok::Plus) => "sum",
             Some(Tok::Minus) => "difference",
@@ -236,10 +300,12 @@ pub fn evaluate_labelled(s: &str) -> Option<(f64, &'static str)> {
         pos: 0,
         bin_ops: 0,
         only_op: None,
+        has_const: false,
+        has_func: false,
     };
     let v = p.expr()?;
-    if p.pos != toks.len() || p.bin_ops == 0 {
+    if p.pos != toks.len() || (p.bin_ops == 0 && !p.has_func && !p.has_const) {
         return None;
     }
-    Some((v, label_of(p.bin_ops, p.only_op)))
+    Some((v, label_of(p.bin_ops, p.only_op, p.has_func)))
 }

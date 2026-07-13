@@ -259,7 +259,7 @@ corrections earlier in this file.
     damage, but logged as a reminder to always remove scratch test code
     with a targeted edit, never a file-level checkout, when other
     uncommitted changes share the file.
-12. **[PUBLISHED — 0016, not yet done]** `.plans/07-more-operators.md`,
+12. **[DONE — 0016]** `.plans/07-more-operators.md`,
     split (course correction, same "one thing per lesson" rule as item 10):
     the reference plan bundles power, implicit multiplication, and
     functions/constants into one task list, but this lesson does only the
@@ -295,15 +295,69 @@ corrections earlier in this file.
     the rest as plain subtraction, a plausible-looking wrong answer to a
     different, mis-parsed question (more insidious than Lesson 0015's
     `"quotient is inf"`, since `-1` doesn't look obviously broken). Framed
-    directly in section 6 and quiz Q4, not hidden. Currently
-    Rust-source-verified only; not yet confirmed against the user's own
-    submitted code (that happens when they build it and this entry moves
-    to DONE with a learning-record).
-13. Functions/constants (`sin`/`sqrt`/`pi`/etc.) — the remaining task from
-    `.plans/07-more-operators.md`, split from item 12 above. Needs a new
-    identifier/name table and a new `Tok` variant for named things — a
-    genuinely separable idea from the grammar-shape work in item 12, not
-    bundled for the same reason items 10.1/10.2 and 12/13 were each split.
+    directly in section 6 and quiz Q4, not hidden.
+
+    User's submission was correct on every point, first pass — cleanest
+    yet, no bugs found. `power`'s exponent side correctly calls
+    `self.unary()` (right-associative, confirmed via `2 ^ 3 ^ 2 = 512`),
+    `apply_pow` guards both named cases, `term`'s new arm is additive and
+    correctly excludes bare numbers as implicit-mult starters. Their own
+    test already asserts through `Calculator::parse(...).to_sentence()`
+    (not just `evaluate_labelled`) for 5 of 10 spec rows; the other 5
+    (`(2)(3)`, `2(-3)`, `0 ^ -1`, `2 - 3`, `2 3`) verified by direct probe
+    instead of assuming the green suite implied full coverage — all
+    matched the spec table exactly. `main.rs`'s demo list still not
+    updated (same optional item left open after Lesson 0015 too); not
+    blocking. Full account in `learning-records/0017`.
+13. **[PUBLISHED — 0017, not yet done]** Functions and constants — course
+    correction on this roadmap item itself: it previously cited only
+    `.plans/07-more-operators.md`'s function task, but reading that task
+    closely (`"add abs/floor/ceil/asin/acos/atan"`) only makes sense
+    against a base set that doesn't exist yet in this project. The base
+    set — `pi`/`e` plus `sin`/`cos`/`tan`/`sqrt`/`log`/`ln`/`exp` — actually
+    comes from a different, earlier plan this roadmap had never accounted
+    for: `.plans/06-functions-and-honest-rejection.md`. This lesson is
+    that plan's tasks 0–2 (constants, the first function batch, and the
+    gate refinement so a lone `pi`/`sqrt(2)` isn't treated like a bare
+    number) — the largest expr.rs change yet and, per `advisor()`, not
+    purely additive like Lesson 0016: `label_of` gains a `has_func`
+    parameter and `evaluate_labelled`'s rejection gate changes shape, so
+    the lesson is framed accordingly rather than as "just slot two rules
+    in." Plan 06's task 3 (noise-gate tightening / reject-don't-guess) is
+    deliberately deferred — it's not an `expr.rs` change at all, it's the
+    same plausibility-gate work already logged as the Optional Milestone B
+    addendum, worth its own lesson. The six extra `.plans/07` functions
+    (`abs`/`floor`/`ceil`/`asin`/`acos`/`atan`) add no new concept over the
+    batch this lesson builds — folded into Lesson 0017's Definition of
+    Done as an optional "extend the table yourself" line, not a separate
+    lesson (same "would strand a half-feature" reasoning as 14/15/16).
+
+    The critical risk this lesson's own plan doc names directly: this is
+    the first time `expr::lex` accepts *letters* at all — every prior
+    lesson's self-gating guarantee rested on "any letter kills the whole
+    lex." Verified in a scratch crate (49 tests) that no existing NL input
+    got silently stolen by the new identifier table: every Lesson
+    0013–0016 regression input (`"2 dogs - 1 dog"`, `"10 tax 7%"`,
+    `"5 discount 10%"`, `"iphone 30211 vat 10%"`, `"3 times 4"`,
+    `"hello"`) still routes through `Calculator::parse` completely
+    unchanged, run end-to-end (not just through `evaluate_labelled` —
+    that gap bit Lesson 0015 and almost bit this one too, per
+    `advisor()`). Also found and verified a genuine, concrete "before" bug
+    for the lesson's opening (in the spirit of Lesson 0015's three real
+    bugs, sharper than Lesson 0016's "can't do this at all" framing):
+    `Calculator::parse("2 pi")` *currently* (pre-lesson) returns
+    `"result is 2 pi"` — `pick_noun`'s Lesson 0013 machinery treats the
+    bare word `"pi"` exactly like `"dogs"`, a noun to echo back, since
+    it's alphabetic and matches none of the existing keyword checks. After
+    this lesson: `"product is 6.283185307"`, the mathematical constant,
+    not a misread noun.
+
+    Domain guards (`sqrt(-1)`, `ln(0)`, `log(-5)` → `None` from
+    `apply_func`) reprise Lesson 0016's `apply_pow` guard idea, and this
+    time the fall-through is honest rather than surprising: confirmed
+    `Calculator::parse("sqrt(-1)")` → `Err(Unknown)` (not a
+    plausible-looking wrong answer like Lesson 0016's `"0 ^ -1"` case) —
+    worth contrasting explicitly, not assuming it repeats the same shape.
 14. LaTeX preprocessing (new `latex.rs`): the string-rewriting-preprocessor
     pattern, and why it's a *preprocessor* rather than baked into the
     tokenizer.

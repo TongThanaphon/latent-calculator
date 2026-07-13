@@ -14,6 +14,7 @@ fn main() {
         "3 dogs + 4 dogs",
         "2 dogs",
         "1 dog + 2 dogs",
+        "sqrt(-1)",
     ];
 
     for input in inputs {
