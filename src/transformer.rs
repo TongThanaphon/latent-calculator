@@ -13,6 +13,8 @@ const WEIGHTS: [[f64; N_FEATURES]; N_CLASSES] = [
     [0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 3.0, 0.06], // PercentPrice
     [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.01], // Unknown
 ];
+const STRUCT_SYMBOLS: &[char] = &['(', ')', '^'];
+const SUPPORTED_FUNCS: &[&str] = &["sin", "cos", "tan", "sqrt", "log", "ln", "exp"];
 
 #[derive(Debug, Default, PartialEq)]
 struct State {
@@ -120,6 +122,7 @@ impl Answer {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParseError {
     Unknown,
+    NoMath,
 }
 
 pub struct Calculator;
@@ -136,8 +139,17 @@ impl Calculator {
             });
         }
 
+        if look_structured(input) {
+            return Err(ParseError::NoMath);
+        }
+
         let tokens = tokenize(input);
         let state = embed(&tokens);
+
+        if !has_anchor(&state) && has_noise(&tokens) {
+            return Err(ParseError::NoMath);
+        }
+
         let latent = attend(&state);
 
         match decode(&latent) {
@@ -151,6 +163,42 @@ impl Calculator {
             None => Err(ParseError::Unknown),
         }
     }
+}
+
+fn look_structured(s: &str) -> bool {
+    if s.chars().any(|c| STRUCT_SYMBOLS.contains(&c)) {
+        return true;
+    }
+
+    let lower = s.to_ascii_lowercase();
+    for word in lower.split(|c: char| !c.is_ascii_alphanumeric()) {
+        if SUPPORTED_FUNCS.contains(&word) {
+            return true;
+        }
+    }
+
+    false
+}
+
+fn has_anchor(s: &State) -> bool {
+    s.has_percent
+        || s.has_tax
+        || s.has_discount
+        || !s.ops.is_empty()
+        || !s.prices.is_empty()
+        || !s.quantities.is_empty()
+        || !s.percents.is_empty()
+}
+
+fn has_noise(tokens: &[Token<'_>]) -> bool {
+    tokens.iter().any(|t| match t {
+        Token::Word(w) => !is_match_keyword(w),
+        _ => false,
+    })
+}
+
+fn is_match_keyword(w: &str) -> bool {
+    is_tax_word(w) || is_discount_word(w)
 }
 
 pub fn fmt_num(v: f64) -> String {
@@ -842,7 +890,14 @@ mod tests {
             Calculator::parse("sin(0) + 1").unwrap().to_sentence(),
             "result is 1"
         );
+    }
 
-        assert_eq!(Calculator::parse("sqrt(-1)"), Err(ParseError::Unknown));
+    #[test]
+    fn test_error_no_math() {
+        assert_eq!(Calculator::parse("sqrt(-1)"), Err(ParseError::NoMath));
+
+        assert_eq!(Calculator::parse("5 banana"), Err(ParseError::NoMath));
+
+        assert_eq!(Calculator::parse("hello"), Err(ParseError::NoMath));
     }
 }

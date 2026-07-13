@@ -130,15 +130,10 @@ about, same as the embed-vs-vectors-ordering and lookahead-in-tokenize
 corrections earlier in this file.
 
 ### Optional Milestone B addendum (not required to call B "done")
-- The plausibility gate (`has_anchor` / `has_noise`) — "reject, don't
-  guess" as an explicit design principle: today, `Calculator::parse` on
-  pure noise (no math signal at all) still tries to compute *something*
-  via `Latent::Unknown` → `Err(ParseError::Unknown)`, which is honest but
-  undifferentiated from "this looked like math but couldn't be solved."
-  The real gate distinguishes "not math at all" (`NotMath`) from "tried
-  and failed" (`Unknown`) *before* the tokenizer/embed path fully commits.
-  Worth building if/when the user wants that distinction; not required for
-  the mission's stated success criteria.
+- The plausibility gate — promoted to Milestone C item 14 below once
+  Lesson 0017 gave it a concrete motivating example (the `"2 pi"`
+  noun-echo bug). See item 14 for current details; not required for the
+  mission's stated success criteria, but no longer just a "someday" note.
 
 ### Milestone C — Extending the calculator (repo-plan-order case studies, later)
 10. Vocabulary growth as a read-and-extend exercise, split into two lessons
@@ -309,7 +304,7 @@ corrections earlier in this file.
     matched the spec table exactly. `main.rs`'s demo list still not
     updated (same optional item left open after Lesson 0015 too); not
     blocking. Full account in `learning-records/0017`.
-13. **[PUBLISHED — 0017, not yet done]** Functions and constants — course
+13. **[DONE — 0017]** Functions and constants — course
     correction on this roadmap item itself: it previously cited only
     `.plans/07-more-operators.md`'s function task, but reading that task
     closely (`"add abs/floor/ceil/asin/acos/atan"`) only makes sense
@@ -358,10 +353,70 @@ corrections earlier in this file.
     `Calculator::parse("sqrt(-1)")` → `Err(Unknown)` (not a
     plausible-looking wrong answer like Lesson 0016's `"0 ^ -1"` case) —
     worth contrasting explicitly, not assuming it repeats the same shape.
-14. LaTeX preprocessing (new `latex.rs`): the string-rewriting-preprocessor
+
+    User's submission was correct on every point, first pass, including
+    the highest-risk check the lesson called out (every Lesson 0013–0016
+    NL input re-verified unchanged against the actual committed code, not
+    just trusted from a green suite). Two nice additions beyond spec:
+    `test_functions` asserts `Calculator::parse("sqrt(-1)") ==
+    Err(ParseError::Unknown)` directly (the exact end-to-end fallthrough
+    check section 8 called for), and `src/main.rs`'s demo list gained a
+    `"sqrt(-1)"` entry, closing an optional item left open since Lesson
+    0015. One honest nuance found and logged, not a bug: `"sin 5"`
+    (missing parens) falls through to `"result is 5"` — `expr.rs`
+    correctly rejects it, but the old NL pipeline silently drops the
+    unrecognized word `"sin"` as noise and answers from the leftover bare
+    `5`, same shape as the already-logged `"0 ^ -1"` gap. Full account in
+    `learning-records/0018`.
+14. **[PUBLISHED — 0018, not yet done]** The plausibility gate
+    (`.plans/06`'s task 3, "reject, don't guess") — promoted from the
+    Optional Milestone B addendum above into the numbered roadmap, since
+    Lesson 0017's own "what's next" pointed here directly. The `"2 pi"`
+    bug itself was already fixed by Lesson 0017 (constants are real math
+    now), so this lesson opens with a fresh instance of the same shape —
+    `"5 banana"` → `"result is 5 banana"` — plus the `"sin 5"`/`"0 ^ -1"`
+    nuances found verifying Lessons 0017/0016. New `ParseError::NotMath`
+    variant, distinguishing "not math at all" from "tried and failed"
+    (`Unknown`) — lives entirely in `transformer.rs`, not `expr.rs`.
+
+    **Real deviation from the reference, verified before committing to
+    it, not assumed:** the reference's own `looks_structured` treats
+    `+`/`-`/`*`/`/` as automatic "this looks like broken math" signals —
+    copying that literally broke this project's own existing
+    `parse_noun_to_sentence` test (`"2 dogs - 1 dog"` → `Err(NotMath)`
+    instead of the correct sentence), because unlike the reference at
+    this point in *its* history, this project's NL vocabulary still uses
+    raw operator characters directly (Lesson 0013's whole premise).
+    Trimmed `STRUCT_SYMBOLS` to only `(`/`)`/`^` — characters the NL
+    tokenizer has never claimed — plus a known-function-name word check.
+    Re-verified 36/36 green after the trim, all target fixes still
+    correct. `has_anchor` also trimmed to this project's actual `State`
+    fields (7 of them: percent/tax/discount/ops/prices/quantities/percents)
+    and deliberately excludes `numbers`/`units` — a bare number next to a
+    captured noun is exactly the case meant to fail this check, not pass
+    it. `is_math_keyword` trimmed to this project's actual vocabulary
+    (tax/discount words only — the reference's much larger NL-verb
+    vocabulary from `.plans/05` was never built here).
+
+    Per `advisor()`: verified the honest gap this lesson does **not**
+    close, rather than assuming "reject, don't guess" now means what its
+    name suggests universally. `Calculator::parse("1 / 0")` still returns
+    `Ok("quotient is inf")` — same already-logged gap from Lesson 0015's
+    `"5 / 0"`, still open, because `/` can't be treated as a
+    structural-only signal here (section 2's deviation) and a real `Op`
+    token makes `has_anchor` true regardless. Framed explicitly in the
+    lesson (section 5, quiz Q4), not glossed over.
+
+    One deliberate, called-out test migration: Lesson 0017's own
+    `test_functions` asserted `Calculator::parse("sqrt(-1)") ==
+    Err(ParseError::Unknown)`; this lesson's Definition of Done requires
+    updating it to `Err(ParseError::NotMath)` — a genuine refinement
+    (more precise error, not a behavior revert), explicitly flagged in
+    the lesson so it doesn't read as an unexplained broken test.
+15. LaTeX preprocessing (new `latex.rs`): the string-rewriting-preprocessor
     pattern, and why it's a *preprocessor* rather than baked into the
     tokenizer.
-15. Capstone: numeric limit by closed-form substitution — reference
+16. Capstone: numeric limit by closed-form substitution — reference
     `.plans/08-numerical-limit.md`. Ties `expr.rs` and `transformer.rs`
     together; good "final exam" for the whole mission.
 

@@ -687,6 +687,32 @@ match name.to_ascii_lowercase().as_str() {
   <p><code>FuncKind::Sqrt if v >= 0.0 => v.sqrt()</code> only matches when both the variant <em>and</em> the guard condition hold; if the guard fails, matching continues to the next arm — here, a shared <code>_ => return None</code> catches every domain violation (<code>sqrt</code> of a negative, <code>ln</code> of zero) without a separate <code>if</code> per function.</p>
 </div>
 
+<h2>From Lesson 0018 — the plausibility gate</h2>
+
+<div class="entry">
+  <span class="term">two early-exit checks operating at different pipeline stages</span>
+  <span class="from">this project</span>
+  <p><code>looks_structured</code> runs on the raw <code>&str</code>, before <code>tokenize</code> — cheap, no parsing needed, catches signals meant for <code>expr.rs</code>. <code>has_anchor</code>/<code>has_noise</code> run on the already-built <code>State</code>/<code>Vec&lt;Token&gt;</code>, after <code>embed</code> — they need the structured view to ask "did anything real get recognized here." Same function shape (<code>Option</code>-free early return), different inputs, because they answer different questions.</p>
+</div>
+
+<div class="entry">
+  <span class="term">deliberately excluding fields from a signal check</span>
+  <span class="from">this project</span>
+  <p><code>has_anchor</code> checks seven <code>State</code> fields but pointedly skips <code>numbers</code> and <code>units</code> — the exact two fields a bare "number + noun" input like <code>"5 banana"</code> would populate. What a function <em>doesn't</em> check can be as load-bearing a design decision as what it does.</p>
+<pre>fn has_anchor(s: &State) -> bool {
+    s.has_percent || s.has_tax || s.has_discount
+        || !s.ops.is_empty() || !s.prices.is_empty()
+        || !s.quantities.is_empty() || !s.percents.is_empty()
+    // NOT s.numbers / s.units -- a number next to a noun is not, by itself, an anchor
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term">verifying a reference's assumption before porting its code</span>
+  <span class="from">this project</span>
+  <p>Copying the reference's <code>STRUCT_SYMBOLS</code> (including <code>+ - * /</code>) verbatim broke an existing passing test (<code>parse_noun_to_sentence</code>) — the reference safely treats those characters as math-only signals because <em>its</em> NL vocabulary, at this point in its own history, no longer uses raw operators. This project's does (Lesson 0013's <code>"2 dogs - 1 dog"</code>), so the same list isn't safe to copy. Running the full suite after a reference-derived change is what caught it, not code review alone.</p>
+</div>
+
 <footer style="margin-top:3rem; color:var(--sub); font-size:0.82rem; border-top:1px solid var(--line); padding-top:1rem;">
   See also <code>../reference/latcal-pipeline-map.html</code> for the architecture this syntax is building toward.
 </footer>
