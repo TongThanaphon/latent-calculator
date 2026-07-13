@@ -713,6 +713,38 @@ match name.to_ascii_lowercase().as_str() {
   <p>Copying the reference's <code>STRUCT_SYMBOLS</code> (including <code>+ - * /</code>) verbatim broke an existing passing test (<code>parse_noun_to_sentence</code>) — the reference safely treats those characters as math-only signals because <em>its</em> NL vocabulary, at this point in its own history, no longer uses raw operators. This project's does (Lesson 0013's <code>"2 dogs - 1 dog"</code>), so the same list isn't safe to copy. Running the full suite after a reference-derived change is what caught it, not code review alone.</p>
 </div>
 
+<h2>From Lesson 0019 — latex.rs preprocessor</h2>
+
+<div class="entry">
+  <span class="term">a preprocessor: &str -&gt; String, run once before the real pipeline</span>
+  <span class="from">this project</span>
+  <p>Unlike every previous module (which adds a new stage <em>inside</em> the pipeline), <code>latex::expand</code> runs entirely <em>before</em> it, rewriting input into syntax already understood. The rest of the codebase — <code>expr.rs</code>, <code>look_structured</code>, <code>embed</code>, <code>attend</code>, <code>decode</code> — needs zero changes, because from their perspective expanded LaTeX is indistinguishable from what a user typed directly.</p>
+<pre>pub fn parse(input: &str) -> Result&lt;Answer, ParseError&gt; {
+    let expanded = crate::latex::expand(input);
+    let input = expanded.as_str();
+    // ...everything else, unchanged
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term">a cheap early-return guard for the common case</span>
+  <span class="from">this project</span>
+  <p><code>if !input.contains('\\') { return input.to_string(); }</code> — most input has no LaTeX at all, so this both skips unnecessary work and guarantees, by construction, that the entire pre-Lesson-0019 regression suite passes through byte-for-byte unchanged.</p>
+</div>
+
+<div class="entry">
+  <span class="term">single-function recursion (as opposed to Lesson 0015's mutual recursion)</span>
+  <span class="from">this project</span>
+  <p><code>expand</code> calling itself on a <code>\frac</code> group's own contents is the same "a rule can contain itself" idea as <code>expr</code>/<code>term</code>/<code>unary</code>/<code>primary</code> calling each other in a cycle — just the simplest possible case, one function calling only itself, needed because a numerator or denominator can itself contain more LaTeX.</p>
+<pre>out.push_str(&expand(&a));  // recurse into the group's own contents</pre>
+</div>
+
+<div class="entry">
+  <span class="term">choosing a rewrite target deliberately, not just "whatever the reference used"</span>
+  <span class="from">this project</span>
+  <p><code>\pi</code> rewrites to the identifier <code>" pi "</code>, not a literal decimal — reusing Lesson 0017's <code>Tok::Const</code> and Lesson 0016's implicit-multiplication, verified to make <code>"2\pi"</code> work correctly. A literal-decimal rewrite (closer to the reference) was tried first and verified to silently break that exact case, since two bare numbers next to each other are never treated as multiplication.</p>
+</div>
+
 <footer style="margin-top:3rem; color:var(--sub); font-size:0.82rem; border-top:1px solid var(--line); padding-top:1rem;">
   See also <code>../reference/latcal-pipeline-map.html</code> for the architecture this syntax is building toward.
 </footer>

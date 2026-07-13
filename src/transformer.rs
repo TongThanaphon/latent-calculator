@@ -1,5 +1,6 @@
 use crate::{
     expr::evaluate_labelled,
+    latex::expand,
     tokenizer::{ArithOp, Currency, CurrencySide, Token, is_count_unit, tokenize},
 };
 
@@ -129,6 +130,9 @@ pub struct Calculator;
 
 impl Calculator {
     pub fn parse(input: &str) -> Result<Answer, ParseError> {
+        let expanded = expand(input);
+        let input = expanded.as_str();
+
         if let Some((value, label)) = evaluate_labelled(input) {
             return Ok(Answer {
                 value,
@@ -899,5 +903,42 @@ mod tests {
         assert_eq!(Calculator::parse("5 banana"), Err(ParseError::NoMath));
 
         assert_eq!(Calculator::parse("hello"), Err(ParseError::NoMath));
+    }
+
+    #[test]
+    fn test_latex_preprocessor() {
+        assert_eq!(
+            Calculator::parse("\\frac{6}{2}").unwrap().to_sentence(),
+            "quotient is 3"
+        );
+
+        assert_eq!(
+            Calculator::parse("\\frac{2 + 3}{4}").unwrap().to_sentence(),
+            "result is 1.25"
+        );
+
+        assert_eq!(
+            Calculator::parse("2 \\pi").unwrap().to_sentence(),
+            "product is 6.283185307"
+        );
+
+        assert_eq!(
+            Calculator::parse("3 \\times 4").unwrap().to_sentence(),
+            "product is 12"
+        );
+
+        assert_eq!(
+            Calculator::parse("12 \\div 3").unwrap().to_sentence(),
+            "quotient is 4"
+        );
+
+        assert_eq!(
+            Calculator::parse("\\left( 1 + 2 \\right) \\times 4")
+                .unwrap()
+                .to_sentence(),
+            "result is 12"
+        );
+
+        assert_eq!(Calculator::parse("\\frac{1}{0}"), Err(ParseError::NoMath));
     }
 }

@@ -368,7 +368,7 @@ corrections earlier in this file.
     unrecognized word `"sin"` as noise and answers from the leftover bare
     `5`, same shape as the already-logged `"0 ^ -1"` gap. Full account in
     `learning-records/0018`.
-14. **[PUBLISHED — 0018, not yet done]** The plausibility gate
+14. **[DONE — 0018]** The plausibility gate
     (`.plans/06`'s task 3, "reject, don't guess") — promoted from the
     Optional Milestone B addendum above into the numbered roadmap, since
     Lesson 0017's own "what's next" pointed here directly. The `"2 pi"`
@@ -413,9 +413,74 @@ corrections earlier in this file.
     updating it to `Err(ParseError::NotMath)` — a genuine refinement
     (more precise error, not a behavior revert), explicitly flagged in
     the lesson so it doesn't read as an unexplained broken test.
-15. LaTeX preprocessing (new `latex.rs`): the string-rewriting-preprocessor
-    pattern, and why it's a *preprocessor* rather than baked into the
-    tokenizer.
+
+    User's submission was correct on every point, first pass — same
+    trims, same wiring order, same exclusions (`numbers`/`units` out of
+    `has_anchor`). Minor naming drift, harmless: renamed
+    `ParseError::NotMath` → `NoMath`, `looks_structured` →
+    `look_structured`, `is_math_keyword` → `is_match_keyword` — same
+    logic throughout, just different spellings than the lesson used
+    (consistent with earlier small retyping drifts this course has
+    already seen and not corrected on the user's behalf, e.g. `attennd`,
+    `sigular`). Rather than editing the old `sqrt(-1)` assertion in
+    place, closed off the `sin(0) + 1` test where the DoD expected the
+    edit and added a new dedicated `test_error_no_math` test covering
+    `sqrt(-1)` plus two extra cases (`"5 banana"`, `"hello"`) beyond what
+    was required — a reasonable structural call, not pushed back on.
+    Full regression sweep (Lessons 0013–0017 inputs, plus the
+    `"1 / 0"`/`"2 +"` honest gap) re-verified directly against the
+    committed code, not just trusted from the green suite: everything
+    matches the lesson's spec table exactly, including the two rows that
+    are supposed to stay unfixed. Full account in `learning-records/0019`.
+15. **[PUBLISHED — 0019, not yet done]** LaTeX preprocessing (new
+    `latex.rs`) — reference `.plans/00-latex-and-nl.md`, but deliberately
+    only its LaTeX half; the plan's other half (a large NL vocabulary
+    expansion — `"die"`/`"lost"`/`"gone"` triggering subtraction, full
+    sentences like `"I have 2 dogs and one is die"`) is the same class of
+    scope this course has stayed out of since Lesson 0013, not built
+    here. Also trimmed *within* the LaTeX half: `\sqrt`/`\sqrt[k]{}`
+    (roots) deferred, since the reference's own version needs a genuinely
+    new `Token::Root`/`Latent::Root` — real pipeline machinery, not a
+    rewrite into existing syntax, breaking this lesson's "zero new
+    Token/Latent" shape. Verified the deferral is honest, not a silent
+    gap: `Calculator::parse("\sqrt{9}")` still cleanly returns
+    `Err(NoMath)`, because unexpanded `"sqrt"` is already one of Lesson
+    0018's `SUPPORTED_FUNCS` — the plausibility gate catches it on its
+    own, no new code needed.
+
+    First lesson in the whole course needing **zero** new `Tok`/`Latent`/
+    `ParseError` variants — every supported command (`\frac`, `\dfrac`,
+    `\tfrac`, `\times`, `\cdot`, `\div`, `\pi`, `\left`/`\right`, spacing
+    commands, single-char escapes) rewrites into syntax `expr.rs`/the NL
+    tokenizer already fully understand. `expand(&str) -> String` runs
+    once, at the very top of `Calculator::parse`, before anything else —
+    the rest of the pipeline is completely untouched.
+
+    Two real, verified deviations from the reference, not assumed:
+    - `\times`/`\cdot` rewrite to ASCII `*` here, not the reference's
+      Unicode `×` — this project's tokenizer/`expr.rs` never built
+      Unicode-operator support (never needed it before), so rewriting to
+      a character neither recognizes would just trade one unrecognized
+      symbol for another.
+    - `\pi` rewrites to the *identifier* `" pi "` (space-padded), not a
+      literal decimal like the reference's `PI` constant string. Tried
+      the literal-decimal approach first — it silently broke `"2\pi"`
+      (expands to two bare numbers, which Lesson 0016's grammar
+      deliberately never treats as multiplication). Reusing Lesson
+      0017's `Tok::Const` + Lesson 0016's implicit-mult instead makes
+      `"2\pi"` correctly resolve as a product, with zero new logic
+      anywhere outside `latex.rs`.
+
+    Per `advisor()`: verified an asymmetry before writing the honest-gap
+    section rather than assuming it matches Lesson 0018's already-logged
+    one. `Calculator::parse("1 / 0")` still returns `"quotient is inf"`
+    (unchanged, still open) — but `Calculator::parse("\frac{1}{0}")`
+    returns `Err(NoMath)`, because the parens `\frac`'s expansion
+    introduces route it through `look_structured` before the old
+    pipeline's unguarded division ever runs. Same math, different
+    outcome, purely from which early-exit the input happens to hit —
+    documented explicitly (section 7, quiz Q4), not silently fixed or
+    silently ignored.
 16. Capstone: numeric limit by closed-form substitution — reference
     `.plans/08-numerical-limit.md`. Ties `expr.rs` and `transformer.rs`
     together; good "final exam" for the whole mission.

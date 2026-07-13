@@ -1,4 +1,5 @@
 mod expr;
+mod latex;
 mod tokenizer;
 mod transformer;
 
