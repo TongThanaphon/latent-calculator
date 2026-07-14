@@ -745,6 +745,36 @@ match name.to_ascii_lowercase().as_str() {
   <p><code>\pi</code> rewrites to the identifier <code>" pi "</code>, not a literal decimal — reusing Lesson 0017's <code>Tok::Const</code> and Lesson 0016's implicit-multiplication, verified to make <code>"2\pi"</code> work correctly. A literal-decimal rewrite (closer to the reference) was tried first and verified to silently break that exact case, since two bare numbers next to each other are never treated as multiplication.</p>
 </div>
 
+<h2>From Lesson 0020 — numeric-limit capstone</h2>
+
+<div class="entry">
+  <span class="term"><code>Option&lt;Result&lt;T, E&gt;&gt;</code> — two independent questions, one return type</span>
+  <span class="from">this project</span>
+  <p><code>try_limit</code> returns <code>Option&lt;Result&lt;f64, ParseError&gt;&gt;</code>: the outer <code>Option</code> answers "was this even limit syntax at all," the inner <code>Result</code> answers "did the substituted expression evaluate." <code>let value = limit?;</code> applies <code>?</code> to the inner <code>Result</code> directly inside a <code>Result</code>-returning function — nesting fallible types is normal when two genuinely different questions need two genuinely different answers.</p>
+<pre>if let Some(limit) = try_limit(input) {
+    let value = limit?;   // ? on the INNER Result, propagating ParseError
+    return Ok(Answer { value, label: "limit", ... });
+}</pre>
+</div>
+
+<div class="entry">
+  <span class="term">word-boundary substitution via byte-adjacency checks</span>
+  <span class="from">this project</span>
+  <p><code>substitute_var</code> replaces <code>var</code> only where it isn't glued to another alphanumeric character on either side — the same "match the whole identifier, not a prefix" principle from Lesson 0017's <code>lex</code>, applied here to string replacement instead of tokenizing, which is what keeps the <code>x</code> inside <code>exp</code> untouched.</p>
+</div>
+
+<div class="entry">
+  <span class="term">choosing the simpler, purely-additive fix over a cleaner refactor</span>
+  <span class="from">this project</span>
+  <p><code>expr::evaluate</code> duplicates a few setup lines from <code>evaluate_labelled</code> rather than factoring both onto a shared internal helper (which the reference does via its own <code>run_parser</code>). A small amount of duplication that touches zero already-tested code can be the right tradeoff over a refactor that touches it — not because duplication is good, but because the risk/benefit tips that way for a one-off addition this late in a project.</p>
+</div>
+
+<div class="entry">
+  <span class="term">a bug that only exists in how three separately-correct pieces compose</span>
+  <span class="from">this project</span>
+  <p><code>"lim x -&gt; 0"</code> (malformed) answered <code>"result is 0"</code> before this lesson — not because any single piece was wrong, but because Lesson 0006's <code>"x"</code> = multiplication vocabulary, Lesson 0018's <code>has_anchor</code>, and the NL fallback's tolerance for dropped noise words each did exactly what they were built to do, on an input none of their own test suites happened to try together. Composition risk doesn't show up in any one module's tests — only in testing the seams between them.</p>
+</div>
+
 <footer style="margin-top:3rem; color:var(--sub); font-size:0.82rem; border-top:1px solid var(--line); padding-top:1rem;">
   See also <code>../reference/latcal-pipeline-map.html</code> for the architecture this syntax is building toward.
 </footer>

@@ -432,7 +432,7 @@ corrections earlier in this file.
     committed code, not just trusted from the green suite: everything
     matches the lesson's spec table exactly, including the two rows that
     are supposed to stay unfixed. Full account in `learning-records/0019`.
-15. **[PUBLISHED — 0019, not yet done]** LaTeX preprocessing (new
+15. **[DONE — 0019]** LaTeX preprocessing (new
     `latex.rs`) — reference `.plans/00-latex-and-nl.md`, but deliberately
     only its LaTeX half; the plan's other half (a large NL vocabulary
     expansion — `"die"`/`"lost"`/`"gone"` triggering subtraction, full
@@ -481,9 +481,63 @@ corrections earlier in this file.
     outcome, purely from which early-exit the input happens to hit —
     documented explicitly (section 7, quiz Q4), not silently fixed or
     silently ignored.
-16. Capstone: numeric limit by closed-form substitution — reference
-    `.plans/08-numerical-limit.md`. Ties `expr.rs` and `transformer.rs`
-    together; good "final exam" for the whole mission.
+
+    User's submission was correct on every point, first pass — byte-for-
+    byte match on both deviations (ASCII `*`/`/` for `\times`/`\cdot`/`\div`,
+    identifier-based `\pi`), correct brace-depth tracking in `read_group`,
+    correct recursive `expand` call inside `\frac`'s own arm. Their own
+    `test_latex_preprocessor` already asserts the `\frac{1}{0}` →
+    `Err(NoMath)` asymmetry directly, not left to be found later. Full
+    regression sweep (Lessons 0013–0018 inputs, `\sqrt` deferral honesty)
+    re-verified directly against the committed code: everything
+    unchanged. One escape-sequence nuance noted, not a bug:
+    `Calculator::parse("10\\$")` → `"result is 10$"` (the old currency
+    parser correctly picks up the expanded `"10$"`), `Calculator::parse("20\\%")`
+    → `Err(Unknown)` (a lone percent value was already meaningless before
+    this lesson — pre-existing, not new). Full account in
+    `learning-records/0020`.
+16. **[PUBLISHED — 0020, not yet done]** Capstone: numeric limit by
+    closed-form substitution — reference `.plans/08-numerical-limit.md`.
+    Ties `expr.rs` and `transformer.rs` together; final lesson of the
+    planned curriculum. Substitution, not symbolic limits: `expr::evaluate`
+    (new, ungated — needed so `lim x->0 of 1` doesn't get wrongly treated
+    as a bare-number NL fallback) + `expr::is_known_ident` (trimmed to
+    this project's actual 9 identifiers, not the reference's 15) +
+    `parse_limit_form`/`substitute_var`/`try_limit` in `transformer.rs`,
+    wired as the very first check in `Calculator::parse`, before the
+    `expr.rs` fast path. `substitute_var` wraps the point in parens —
+    verified load-bearing, not cosmetic: `"lim x -> -1 of x^2"` needs
+    `"(-1)^2" = 1`, since the unparenthesized splice `"-1^2"` evaluates
+    to `-1` under Lesson 0016's own unary/power grammar.
+
+    Real bug found and fixed, found only by this lesson's own
+    verification, not present in any single prior lesson's tests:
+    `"lim x -> 0"` (malformed, missing `"of ..."`) answered
+    `"result is 0"` — not from any one broken piece, but from three
+    separately-correct lessons composing unexpectedly: Lesson 0006's
+    `"x"` = multiplication-marker vocabulary produces a real `Op` token,
+    which Lesson 0018's `has_anchor` correctly reads as a genuine anchor,
+    letting the plausibility gate pass while everything else drops as
+    noise. Fixed by adding `CALCULUS_WORDS`
+    (`lim`/`limit`/`derivative`/`differentiate`/`integral`/`integrate`/`dx`/`dy`)
+    to `look_structured`'s word check — same mechanism as Lesson 0018's
+    `SUPPORTED_FUNCS`, extended to calculus vocabulary this project will
+    never support but should honestly reject.
+
+    Per `advisor()`: the capstone's honest-gap section is its sharpest
+    teaching moment, and the first draft of it would have overclaimed.
+    Verified precisely rather than writing "singular limits are honestly
+    rejected" and stopping: `Calculator::parse("lim x -> pi/2 of tan(x)")`
+    returns `Ok("limit is 16331239353195370")` — a huge but finite
+    number, not `NoMath`, because `π/2` has no exact `f64` representation,
+    so the substituted `tan()` call is a division by a very small float,
+    not an exact `0/0`. `is_finite()` has nothing to object to.
+    Substitution only refuses *exact* failures; a pole floating-point
+    arithmetic merely slides past reads as a real answer — the same
+    "don't extrapolate from the last gap you found" trap Lesson 0019's
+    own closing quiz tested, now applied to this lesson's own headline
+    feature. Documented explicitly (section 8, quiz Q4), not glossed
+    over or chase-fixed.
 
 ## Open threads for future sessions
 - Consider building `teach/reference/glossary.html` once a handful of terms

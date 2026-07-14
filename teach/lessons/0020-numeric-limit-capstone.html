@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lesson 0020 — Capstone: Numerical Limits by Substitution</title>
+<style>
+  :root {
+    --ink: #1b1d1f;
+    --sub: #5b6167;
+    --line: #e3e6e9;
+    --accent: #4263eb;
+    --accent-ink: #2f4bc4;
+    --accent-bg: #eef1fd;
+    --code-bg: #f4f4f5;
+    --good: #157a3d;
+    --good-bg: #eafaf0;
+    --bad: #b3261e;
+    --bad-bg: #fdecea;
+    --warn-bg: #fff8ec;
+    --warn-line: #f0dcae;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+    line-height: 1.6;
+    font-size: 16.5px;
+  }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.78rem;
+    color: var(--accent-ink);
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  h1 { font-size: 1.9rem; margin: 0 0 0.3rem; }
+  .tagline { color: var(--sub); font-size: 1.02rem; margin-top: 0; }
+  h2 {
+    font-size: 1.25rem;
+    margin-top: 2.6rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 2px solid var(--line);
+  }
+  h3 { font-size: 1.05rem; margin-top: 1.6rem; }
+  p { margin: 0.7rem 0; }
+  code {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    background: var(--code-bg);
+    padding: 0.1em 0.4em;
+    border-radius: 4px;
+    font-size: 0.88em;
+  }
+  pre {
+    background: var(--code-bg);
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    font-size: 0.87rem;
+    line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .callout {
+    background: var(--accent-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .callout strong { color: var(--accent-ink); }
+  .recap {
+    background: var(--good-bg);
+    border-left: 4px solid var(--good);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+  }
+  .milestone {
+    background: linear-gradient(135deg, var(--accent-bg), #fff);
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 1.1rem 1.3rem;
+    margin: 1.6rem 0;
+    font-size: 0.95rem;
+  }
+  .milestone strong { color: var(--accent-ink); }
+  .pipeline-mini {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+    margin: 1rem 0;
+  }
+  .pipeline-mini .here { background: var(--accent); color: #fff; padding: 0.15rem 0.5rem; border-radius: 6px; font-weight: 600; }
+  .pipeline-mini .dim { color: var(--sub); }
+  .pipeline-mini .arrow { color: var(--sub); }
+  table { border-collapse: collapse; width: 100%; margin: 0.9rem 0; font-size: 0.92rem; }
+  th, td { border: 1px solid var(--line); padding: 0.45rem 0.65rem; text-align: left; }
+  th { background: var(--code-bg); }
+  td code, th code { font-size: 0.85em; }
+  details {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    margin: 0.7rem 0;
+  }
+  details summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; }
+  details[open] summary { margin-bottom: 0.5rem; }
+  .checklist { list-style: none; padding: 0; margin: 1rem 0; }
+  .checklist li {
+    padding: 0.5rem 0.7rem 0.5rem 2.1rem;
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.95rem;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li::before {
+    content: "";
+    position: absolute;
+    left: 0.4rem;
+    top: 0.65rem;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--sub);
+    border-radius: 4px;
+  }
+  .quiz {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.1rem 1.2rem 1.3rem;
+    margin: 1.4rem 0;
+  }
+  .quiz .q-title { font-weight: 600; margin-bottom: 0.7rem; }
+  .quiz .options { display: flex; flex-direction: column; gap: 0.5rem; }
+  .quiz .option {
+    text-align: left;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.92rem;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--ink);
+  }
+  .quiz .option:hover:not(:disabled) { border-color: var(--accent); }
+  .quiz .option:disabled { cursor: default; }
+  .quiz .option.correct { background: var(--good-bg); border-color: var(--good); }
+  .quiz .option.incorrect { background: var(--bad-bg); border-color: var(--bad); }
+  .quiz .explain {
+    display: none;
+    margin-top: 0.8rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 8px;
+    background: var(--code-bg);
+    font-size: 0.9rem;
+  }
+  .quiz .explain.show { display: block; }
+  .quiz .explain .verdict { font-weight: 700; }
+  .quiz .explain .verdict.good-text { color: var(--good); }
+  .quiz .explain .verdict.bad-text { color: var(--bad); }
+  .ask-teacher {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-line);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.92rem;
+    margin: 1.4rem 0;
+  }
+  .cmd {
+    background: #1b1d1f;
+    color: #eee;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+  }
+  .repl {
+    background: #1b1d1f;
+    color: #d8e8d8;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+    line-height: 1.6;
+  }
+  .repl .in { color: #7dd3fc; }
+  .repl .out { color: #fff; }
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.3rem;
+    border-top: 1px solid var(--line);
+    color: var(--sub);
+    font-size: 0.85rem;
+  }
+  a { color: var(--accent-ink); }
+</style>
+</head>
+<body>
+
+<div class="eyebrow">Lesson 0020 · Capstone · ties expr.rs and transformer.rs's gates together — final lesson of the mission</div>
+<h1>Numerical Limits by Substitution</h1>
+<p class="tagline"><code>"lim x -> 0"</code> currently answers <code>"result is 0"</code> — confidently, and for entirely the wrong reason.</p>
+
+<div class="recap">
+  <strong>Where you left off:</strong> nineteen lessons have built a
+  recursive-descent expression engine (Lessons 0015–0017, 0019), a
+  plausibility gate that knows when to honestly refuse (Lesson 0018), and
+  a LaTeX preprocessor that feeds all of it (Lesson 0019). This capstone
+  doesn't add a new kind of machinery — it's the first lesson that's
+  purely <em>composition</em>: one new feature built entirely out of
+  pieces you've already verified, wired together at the very front of
+  <code>Calculator::parse</code>. It's also, deliberately, a substantial
+  one — two new <code>expr.rs</code> functions, four new
+  <code>transformer.rs</code> functions, a gate extension, and a real bug
+  fix found while verifying it. Budget for the biggest lesson yet, not a
+  quick wrap-up.
+</div>
+
+<div class="callout">
+  <strong>Why this matters:</strong> <code>lim x -> 0 of sin(x) / x</code>
+  is the textbook example every calculus student meets in week one.
+  LatCal has no computer algebra system — no symbolic differentiation, no
+  L'Hôpital's rule, nothing that manipulates an expression as a symbolic
+  object. The only mathematically honest thing a modelless numeric
+  calculator <em>can</em> do with a limit is the one thing it's already
+  extremely good at: evaluate the expression at the point. For any
+  continuous function, that's not an approximation — it's exactly correct
+  (that's the actual definition of continuity). <code>lim x -> 2 of x^2</code>
+  really does equal <code>4</code>, computed by literally substituting
+  <code>2</code> for <code>x</code> and running the arithmetic engine
+  already built. What this lesson can't do — and must be honest about —
+  is anything that needs the expression to be manipulated symbolically
+  first, like the textbook <code>sin(x)/x</code> case, which is a genuine
+  <code>0/0</code> at the substitution point.
+</div>
+
+<h2>1. Two real bugs, verified</h2>
+<table>
+  <tr><th>Input</th><th>Current output</th><th>After this lesson</th></tr>
+  <tr><td><code>"lim x -> 2 of x^2"</code></td><td><code>Err(NoMath)</code></td><td><code>"limit is 4"</code></td></tr>
+  <tr><td><code>"lim x -> 0"</code> (malformed, no <code>"of ..."</code>)</td><td><code>"result is 0"</code> — <strong>wrong, and confidently so</strong></td><td><code>Err(NoMath)</code></td></tr>
+</table>
+<p>
+  The second row is the more interesting bug, and it's a genuine one, not
+  a hypothetical. Trace why: <code>"lim x -> 0"</code> has no
+  <code>expr.rs</code>-recognizable syntax at all (letters, an arrow), so
+  it falls all the way through to the old NL tokenizer. That tokenizer
+  has known, since Lesson 0006, that a bare <code>"x"</code> means
+  "multiply" (<code>3 x 4</code> reads as <code>3 times 4</code>). So
+  <code>"lim x -> 0"</code> tokenizes as
+  <code>[Word("lim"), Times, Word("->"), Number(0)]</code> — the
+  <code>Times</code> token gives <code>State.ops</code> a real entry,
+  which Lesson 0018's <code>has_anchor</code> correctly reads as "this
+  input has a real math anchor," so the plausibility gate doesn't fire.
+  Everything else gets dropped as noise, leaving just the trailing
+  <code>0</code> to answer as a lone <code>Single</code> value. A
+  confidently wrong answer, built entirely out of correct, well-tested
+  code from three different lessons interacting in a way nobody
+  anticipated until this lesson's own verification surfaced it.
+</p>
+
+<h2>2. Reading the plan</h2>
+<p>
+  <a href="https://github.com/lidm0707/latent-calculator/blob/main/.plans/08-numerical-limit.md"><code>.plans/08-numerical-limit.md</code></a>
+  is explicit about the substitution-not-symbolic-limits choice, and
+  explicit about staying out of scope for anything beyond it:
+  differentiation, integration, and equation solving are not this
+  lesson, and never will be for this project. One trim from the
+  reference worth naming: its own <code>is_known_ident</code> guard
+  covers 15 identifiers (this project's 9 from Lesson 0017, plus 6
+  optional ones — <code>abs</code>/<code>floor</code>/<code>ceil</code>/<code>asin</code>/<code>acos</code>/<code>atan</code>
+  — that were left as an optional exercise back then and weren't built
+  here). This lesson's version covers exactly the 9 that actually exist
+  in this project's <code>expr.rs</code> — if you did build the optional
+  six, extend the list to match.
+</p>
+<p>
+  Full source:
+  <a href="https://github.com/lidm0707/latent-calculator/blob/main/.plans/08-numerical-limit.md">.plans/08-numerical-limit.md</a> ·
+  <a href="https://github.com/lidm0707/latent-calculator/blob/main/src/transformer.rs">src/transformer.rs</a>
+</p>
+
+<h2>3. Parsing the shape: <code>lim VAR -&gt; POINT of EXPR</code></h2>
+<p>
+  A purely structural, hand-rolled parse — not <code>expr.rs</code>'s
+  grammar, since <code>lim</code>/<code>of</code>/arrows aren't
+  arithmetic. Every step either advances or returns <code>None</code>,
+  same discipline as every lexer this project has built since Lesson
+  0015.
+</p>
+<pre><code>fn parse_limit_form(s: &str) -> Option&lt;(&str, &str, &str)&gt; {
+    let s = s.trim();
+    let b = s.as_bytes();
+
+    // "limit" or "lim", case-insensitive, followed by whitespace
+    let kw = if b.len() >= 5 && b[..5].eq_ignore_ascii_case(b"limit") { 5 }
+             else if b.len() >= 3 && b[..3].eq_ignore_ascii_case(b"lim") { 3 }
+             else { return None; };
+    let mut i = skip_ws(b, kw);
+    if i == kw { return None; }   // "limbo" must not match "lim"
+
+    // VAR: an alphabetic run that isn't a known identifier
+    let var_start = i;
+    while i < b.len() && b[i].is_ascii_alphabetic() { i += 1; }
+    if i == var_start || crate::expr::is_known_ident(&s[var_start..i]) {
+        return None;   // "lim e -> 0 of e" -- e is already pi/e/sin/...
+    }
+    let var = &s[var_start..i];
+    i = skip_ws(b, i);
+
+    // "->" or the unicode arrow "→"
+    if s[i..].starts_with("->") { i += 2; }
+    else if s[i..].starts_with('→') { i += '→'.len_utf8(); }
+    else { return None; }
+    i = skip_ws(b, i);
+
+    // POINT: the next non-whitespace run
+    let pt_start = i;
+    while i < b.len() && !b[i].is_ascii_whitespace() { i += 1; }
+    if i == pt_start { return None; }
+    let point = &s[pt_start..i];
+    i = skip_ws(b, i);
+
+    // "of", followed by whitespace and a non-empty expression
+    if i + 2 > b.len() || !b[i..i + 2].eq_ignore_ascii_case(b"of") { return None; }
+    let after_of = skip_ws(b, i + 2);
+    if after_of == i + 2 || after_of >= b.len() { return None; }
+
+    Some((var, point, &s[after_of..]))
+}</code></pre>
+<p>
+  The <code>is_known_ident</code> check is the one genuinely new
+  guarding idea here: <code>"lim e -> 0 of e"</code> would otherwise
+  substitute <code>0</code> for the letter <code>e</code> everywhere,
+  including inside the constant <code>e</code> itself — nonsensical.
+  Rejecting a variable name that collides with a real identifier is
+  cheap and precise, and it's the only new public surface this lesson
+  adds to <code>expr.rs</code>.
+</p>
+
+<h2>4. Substituting: word boundaries, and why the parens matter</h2>
+<pre><code>fn substitute_var(expr: &str, var: &str, point: &str) -> String {
+    let v = var.as_bytes();
+    let bytes = expr.as_bytes();
+    let mut out = String::with_capacity(expr.len() + 8);
+    let mut i = 0;
+    while i < bytes.len() {
+        let left_ok = i == 0 || !bytes[i - 1].is_ascii_alphanumeric();
+        let right_ok = i + v.len() <= bytes.len()
+            && (i + v.len() == bytes.len() || !bytes[i + v.len()].is_ascii_alphanumeric());
+        if left_ok && right_ok && &bytes[i..i + v.len()] == v {
+            out.push('(');
+            out.push_str(point);
+            out.push(')');
+            i += v.len();
+        } else {
+            let c = expr[i..].chars().next().expect("non-empty slice");
+            out.push(c);
+            i += c.len_utf8();
+        }
+    }
+    out
+}</code></pre>
+<p>
+  <code>left_ok</code>/<code>right_ok</code> are a word-boundary check —
+  substituting <code>x</code> must never touch the <code>x</code>
+  <em>inside</em> <code>exp</code> or a decimal like <code>0.001</code>
+  (neither has an <code>x</code> at a real word boundary). Verified
+  directly: <code>substitute_var("exp(x)", "x", "0")</code> correctly
+  produces <code>"exp((0))"</code>, touching only the standalone
+  argument, not the function name.
+</p>
+<p>
+  The parentheses around <code>point</code> are not cosmetic — they
+  preserve precedence for a <em>signed</em> point. Verified:
+  <code>"lim x -> -1 of x^2"</code> gives <code>"limit is 1"</code>,
+  which is only correct because the substitution produces
+  <code>"(-1)^2"</code>. Without the parens, the raw splice would give
+  <code>"-1^2"</code> — and Lesson 0016's own grammar makes that a
+  <em>different value</em>: <code>unary</code> parses the leading
+  <code>-</code> first, then <code>power</code> only ever sees a bare
+  <code>1</code>, so <code>-1^2</code> evaluates as
+  <code>-(1^2) = -1</code>, not <code>1</code>. Wrapping every
+  substitution in parens sidesteps that entirely, regardless of the
+  point's sign.
+</p>
+
+<h2>5. Evaluating: a new, deliberately ungated <code>expr::evaluate</code></h2>
+<p>
+  <code>evaluate_labelled</code> (Lesson 0015) has a built-in gate: a
+  bare number with no operator, function, or constant is treated as "not
+  really math," so it falls through to the NL <code>Single</code> path.
+  That gate is exactly wrong for a substituted limit expression.
+  <code>"lim x -> 0 of 1"</code> — a real, if trivial, limit — substitutes
+  to the bare string <code>"1"</code>, and the limit of a constant really
+  is that constant. Verified directly: with the existing gated function,
+  this case silently fails; a small, separate, ungated version fixes it:
+</p>
+<pre><code>pub fn evaluate(s: &str) -> Option&lt;f64&gt; {
+    let toks = lex(s)?;
+    let mut p = Parser { toks: &toks, pos: 0, bin_ops: 0, only_op: None,
+                          has_const: false, has_func: false };
+    let v = p.expr()?;
+    if p.pos != toks.len() { return None; }   // still requires a complete parse
+    Some(v)
+}</code></pre>
+<p>
+  Worth being honest about the shape of this: it duplicates a handful of
+  setup lines from <code>evaluate_labelled</code> rather than factoring
+  out a shared helper. The reference solves this with a small internal
+  <code>run_parser</code>/summary-struct refactor that both public
+  functions sit on top of — a reasonable choice, but one that touches
+  <code>evaluate_labelled</code>'s already-tested internals. This lesson
+  takes the simpler, purely additive path instead: one new function, zero
+  risk to what Lesson 0015 already verified. A fine thing to revisit
+  later if the duplication starts to bother you.
+</p>
+
+<h2>6. The bug fix: teaching the gate about calculus words</h2>
+<p>
+  Section 1's <code>"lim x -> 0"</code> bug is fixed the same way every
+  other honest-rejection gap in this project has been: add the missing
+  signal to <code>look_structured</code>'s word check, exactly like
+  <code>SUPPORTED_FUNCS</code> did for <code>sin</code>/<code>sqrt</code>/etc.
+  back in Lesson 0018.
+</p>
+<pre><code>const CALCULUS_WORDS: &[&str] = &[
+    "lim", "limit", "derivative", "differentiate",
+    "integral", "integrate", "dx", "dy",
+];
+
+fn look_structured(s: &str) -> bool {
+    if s.chars().any(|c| STRUCT_SYMBOLS.contains(&c)) { return true; }
+    let lower = s.to_ascii_lowercase();
+    for word in lower.split(|c: char| !c.is_ascii_alphanumeric()) {
+        if SUPPORTED_FUNCS.contains(&word) || CALCULUS_WORDS.contains(&word) {
+            return true;
+        }
+    }
+    false
+}</code></pre>
+<p>
+  Only <code>lim</code>/<code>limit</code> are strictly required to fix
+  section 1's bug, but the reference includes
+  <code>derivative</code>/<code>differentiate</code>/<code>integral</code>/<code>integrate</code>/<code>dx</code>/<code>dy</code>
+  too — words for calculus operations this project will never support,
+  which deserve the same honest rejection rather than an accidental one.
+  Verified: <code>"integral of x dx"</code> used to land on
+  <code>Err(Unknown)</code> only by luck (no numbers survived to answer
+  with) — now it's <code>Err(NoMath)</code> for the right reason, on
+  purpose, not by accident.
+</p>
+
+<h2>7. Wiring: limits get first look</h2>
+<pre><code>pub fn parse(input: &str) -> Result&lt;Answer, ParseError&gt; {
+    let expanded = expand(input);
+    let input = expanded.as_str();
+
+    if let Some(limit) = try_limit(input) {
+        let value = limit?;
+        return Ok(Answer { value, label: "limit", currency: None,
+                            side: CurrencySide::Suffix, unit: None });
+    }
+
+    if let Some((value, label)) = evaluate_labelled(input) {
+        return Ok(Answer { value, label, ... });
+    }
+    // ...everything else, unchanged
+}
+
+fn try_limit(s: &str) -> Option&lt;Result&lt;f64, ParseError&gt;&gt; {
+    let (var, point, expr) = parse_limit_form(s)?;
+    let substituted = substitute_var(expr, var, point);
+    match crate::expr::evaluate(&substituted) {
+        Some(v) => Some(Ok(v)),
+        None => Some(Err(ParseError::NoMath)),
+    }
+}</code></pre>
+<p>
+  <code>try_limit</code> runs first, right after LaTeX expansion —
+  before even the <code>expr.rs</code> fast path — because
+  <code>"lim x -> 2 of x^2"</code> isn't a valid <code>expr.rs</code>
+  expression on its own (the letters <code>lim</code>/<code>of</code>
+  would kill the lex immediately anyway, so the ordering doesn't change
+  behavior here, but it does mirror the reference's own structure and
+  keeps the "most specific check first" shape consistent with every
+  early-exit added since Lesson 0015). Notice
+  <code>try_limit</code>'s return type: <code>Option&lt;Result&lt;f64, ParseError&gt;&gt;</code>
+  — the outer <code>Option</code> answers "was this even limit syntax,"
+  and the inner <code>Result</code> answers "did the substituted
+  expression actually evaluate." <code>let value = limit?;</code> uses
+  the <code>?</code> operator on that inner <code>Result</code> directly
+  inside <code>parse</code>'s own <code>Result</code>-returning body —
+  the same <code>?</code> you've used throughout this project, just on a
+  <code>Result</code> nested one layer inside an <code>Option</code> this
+  time.
+</p>
+
+<h2>8. The honest gap — and it's sharper than it looks</h2>
+<p>
+  It would be easy to write this section as "singular limits like
+  <code>sin(x)/x</code> at <code>0</code> are honestly rejected" and stop
+  there. Verified directly, that's true but incomplete — and the gap in
+  it is worth knowing precisely, not assuming away.
+  <code>Calculator::parse("lim x -> pi/2 of tan(x)")</code> returns
+  <code>Ok("limit is 16331239353195370")</code>. Not an error. A real,
+  enormous, plausible-looking number — for a limit that mathematically
+  does <strong>not exist</strong> (<code>tan</code> diverges to infinity
+  on both sides of <code>π/2</code>).
+</p>
+<p>
+  Trace why this is different from <code>sin(x)/x</code>: substitution
+  can only refuse when the substituted expression itself fails to
+  evaluate — an exact <code>0/0</code>, <code>0</code> to a negative
+  power, or a domain guard like <code>sqrt(-1)</code>/<code>ln(0)</code>
+  firing. <code>π/2</code> has no exact <code>f64</code> representation
+  — the nearest float is off by a tiny amount, so <code>tan</code> of
+  that float isn't an exact division by zero, just a division by a
+  <em>very small</em> number, producing a huge but entirely finite
+  result. <code>is_finite()</code> — the same guard that correctly
+  rejects <code>0/0</code> — has nothing to object to here. The
+  singularity is real; the arithmetic just slides past it.
+</p>
+<p>
+  This is exactly the "don't extrapolate from the last gap you found"
+  trap Lesson 0019's own closing quiz tested. Verifying that
+  <code>1/x</code> at a literal <code>0</code> gets rejected does not
+  mean every pole gets rejected — it means <em>that specific, exact
+  zero-denominator case</em> does. A pole that floating-point arithmetic
+  merely approaches, rather than exactly hits, reads as a real answer.
+  Not something this lesson closes — the reference doesn't either, per
+  its own plan notes — but worth knowing exactly, not assuming.
+</p>
+
+<h2>9. Your task</h2>
+<h3>Spec</h3>
+<table>
+  <tr><th>Input</th><th>Output</th><th>Why</th></tr>
+  <tr><td><code>"lim x -> 0 of sin(x)"</code></td><td><code>"limit is 0"</code></td><td>basic substitution</td></tr>
+  <tr><td><code>"lim x->2 of x^2"</code></td><td><code>"limit is 4"</code></td><td>no spaces required around the arrow</td></tr>
+  <tr><td><code>"lim x -> 0 of 1"</code></td><td><code>"limit is 1"</code></td><td>needs the ungated <code>evaluate</code> — section 5</td></tr>
+  <tr><td><code>"limit x -> 0 of x + 1"</code></td><td><code>"limit is 1"</code></td><td>the full keyword works too</td></tr>
+  <tr><td><code>"lim x -> -1 of x^2"</code></td><td><code>"limit is 1"</code></td><td>parens preserve precedence for a signed point — section 4</td></tr>
+  <tr><td><code>"lim x → 0 of x"</code></td><td><code>"limit is 0"</code></td><td>unicode arrow accepted too</td></tr>
+  <tr><td><code>"lim x -> 0 of 1 / x"</code></td><td><code>Err(NoMath)</code></td><td>exact division by zero at the point</td></tr>
+  <tr><td><code>"lim x -> 0 of sin(x) / x"</code></td><td><code>Err(NoMath)</code></td><td>exact <code>0/0</code>, the textbook case</td></tr>
+  <tr><td><code>"lim e -> 0 of e"</code></td><td><code>Err(NoMath)</code></td><td>variable collides with the known constant <code>e</code></td></tr>
+  <tr><td><code>"lim x -> 0"</code></td><td><code>Err(NoMath)</code></td><td>malformed (no <code>of ...</code>) — section 1/6's bug fix</td></tr>
+  <tr><td><code>"derivative of x^2"</code> / <code>"integral of x dx"</code></td><td><code>Err(NoMath)</code></td><td>out-of-scope calculus words, honestly rejected</td></tr>
+  <tr><td><code>"lim x -> pi/2 of tan(x)"</code></td><td><code>Ok("limit is 16331239353195370")</code></td><td>honest gap — section 8, don't "fix" this</td></tr>
+  <tr><td><code>"2 dogs - 1 dog"</code></td><td><code>"difference is 1 dog"</code></td><td>regression, unaffected</td></tr>
+</table>
+
+<h3>Skeleton</h3>
+<pre><code>// src/expr.rs -- add two new pub functions
+
+pub fn evaluate(s: &str) -> Option&lt;f64&gt; { /* TODO -- section 5 */ }
+pub fn is_known_ident(name: &str) -> bool { /* TODO -- section 2/3, this project's 9 identifiers */ }</code></pre>
+<pre><code>// src/transformer.rs -- extend
+
+const CALCULUS_WORDS: &[&str] = &[ /* TODO -- section 6 */ ];
+
+impl Calculator {
+    pub fn parse(input: &str) -> Result&lt;Answer, ParseError&gt; {
+        let expanded = expand(input);
+        let input = expanded.as_str();
+        // TODO -- try_limit early exit, see section 7, BEFORE the expr.rs fast path
+        if let Some((value, label)) = evaluate_labelled(input) { /* unchanged */ }
+        // ...rest unchanged, but look_structured now also checks CALCULUS_WORDS
+    }
+}
+
+fn try_limit(s: &str) -> Option&lt;Result&lt;f64, ParseError&gt;&gt; { /* TODO -- section 7 */ }
+fn parse_limit_form(s: &str) -> Option&lt;(&str, &str, &str)&gt; { /* TODO -- section 3 */ }
+fn substitute_var(expr: &str, var: &str, point: &str) -> String { /* TODO -- section 4 */ }
+fn skip_ws(b: &[u8], at: usize) -> usize { /* TODO -- small helper, skip whitespace bytes */ }</code></pre>
+
+<h3>Definition of done</h3>
+<ul class="checklist">
+  <li><code>expr::evaluate</code> added — same shape as <code>evaluate_labelled</code> but with no "bare number" gate.</li>
+  <li><code>expr::is_known_ident</code> added, covering exactly the identifiers your <code>expr.rs</code> actually has.</li>
+  <li><code>CALCULUS_WORDS</code> added and folded into <code>look_structured</code>'s word check.</li>
+  <li><code>parse_limit_form</code> handles <code>lim</code>/<code>limit</code>, <code>-&gt;</code>/<code>→</code>, rejects a variable colliding with a known identifier, requires <code>of</code> followed by a non-empty expression.</li>
+  <li><code>substitute_var</code> does word-boundary replacement (not touching <code>x</code> inside <code>exp</code> or <code>0.001</code>), wrapping the point in parens.</li>
+  <li><code>try_limit</code> wired into <code>Calculator::parse</code> as the very first check, before the <code>expr.rs</code> fast path. Answers label <code>"limit"</code>.</li>
+  <li>Tests cover every spec-table row above, including the section 1 bug fix (<code>"lim x -> 0"</code> alone) and the section 8 honest gap (<code>tan</code> near <code>π/2</code>) — assert what it <em>actually</em> returns, don't assume <code>NoMath</code>.</li>
+  <li><code>cargo test</code> and <code>cargo clippy</code> both clean.</li>
+</ul>
+<div class="cmd">cargo test</div>
+
+<details>
+<summary>Hint: "lim x -> 0" still gives a wrong answer instead of NoMath</summary>
+<p>
+  Check whether <code>CALCULUS_WORDS</code> is actually being consulted
+  inside <code>look_structured</code>'s loop — it's easy to add the
+  constant but forget the <code>||</code> in the condition, leaving
+  <code>SUPPORTED_FUNCS</code> as the only check still running.
+</p>
+</details>
+
+<details>
+<summary>Hint: "lim x -> -1 of x^2" gives -1 instead of 1</summary>
+<p>
+  <code>substitute_var</code> must wrap <code>point</code> in parentheses
+  (<code>"(-1)"</code>), not splice it in raw (<code>"-1"</code>) — see
+  section 4 for exactly why the unparenthesized form changes the value
+  for a negative point raised to a power.
+</p>
+</details>
+
+<div class="ask-teacher">
+  If <code>"lim x -> pi/2 of tan(x)"</code> doesn't get rejected the way
+  you might expect, re-read section 8 before assuming something's
+  broken. That's a real, verified, still-open gap — substitution can only
+  refuse an <em>exact</em> failure (<code>0/0</code>, a domain guard), not
+  a pole that floating-point arithmetic merely slides past. Not something
+  this lesson is scoped to fix.
+</div>
+
+<h2>10. Check your understanding</h2>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q1. Why does substitute_var wrap the point in parentheses instead of splicing the raw text into the expression?</div>
+  <div class="options">
+    <button class="option" data-correct="false">Parentheses are required by expr.rs's grammar around every single number, with or without a sign</button>
+    <button class="option" data-correct="true">To preserve correct precedence for a signed point. "lim x -> -1 of x^2" must substitute to "(-1)^2" = 1; the raw splice "-1^2" would instead parse as -(1^2) = -1 under this project's own unary/power grammar from Lesson 0016 -- verified directly to be a real, different value, not a hypothetical</button>
+    <button class="option" data-correct="false">Because expr.rs's lexer cannot tokenize a bare minus sign unless it's inside parentheses</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>A concrete callback to Lesson 0016's grammar: <code>unary</code>
+    parses a leading sign before <code>power</code> ever sees the base,
+    so an unparenthesized negative substitution changes which value the
+    exponent actually applies to.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q2. Why does this lesson add a new expr::evaluate function instead of reusing evaluate_labelled for limit substitution?</div>
+  <div class="options">
+    <button class="option" data-correct="false">evaluate_labelled is private to the expr module and cannot be called from transformer.rs at all</button>
+    <button class="option" data-correct="true">evaluate_labelled has a built-in gate that rejects a bare number with no operator/function/constant, treating it as "fall through to NL" -- exactly wrong for a substituted limit expression, since "lim x -> 0 of 1" substitutes to the bare string "1", and the limit of a constant genuinely is that constant. Verified directly: this case silently failed with the gated function</button>
+    <button class="option" data-correct="false">Because f64 division requires a different function signature than the one evaluate_labelled already has</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>This is the same class of "which existing piece almost fits, and
+    exactly how it doesn't" reasoning as Lesson 0018's <code>has_anchor</code>
+    trim -- knowing precisely why a gate exists is what tells you when
+    it's the wrong gate for a new job.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q3. Before this lesson, "lim x -> 0" (missing "of ...") answered "result is 0" -- confidently wrong. What made this possible, given how many separate lessons' code was involved?</div>
+  <div class="options">
+    <button class="option" data-correct="false">A single bug in the tokenizer that mishandled the "->" arrow characters specifically</button>
+    <button class="option" data-correct="true">Three separately-correct pieces from three different lessons interacting unexpectedly: Lesson 0006's "x" = multiplication-marker vocabulary created a real Op token from the bare "x", which Lesson 0018's has_anchor correctly read as a genuine math anchor, which let the plausibility gate's noise check pass -- with everything else dropped as noise and only the trailing "0" left to answer as a lone value</button>
+    <button class="option" data-correct="false">Lesson 0018's ParseError::NoMath variant was never actually wired into Calculator::parse until this lesson</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>Worth sitting with: none of the three pieces involved were wrong
+    on their own, each was correctly built and verified in its own
+    lesson. The bug only exists in how they compose on an input none of
+    those lessons' own test suites happened to try.</p>
+  </div>
+</div>
+
+<div class="quiz" data-quiz>
+  <div class="q-title">Q4. "lim x -> 0 of 1 / x" is correctly rejected as Err(NoMath). Does that mean "lim x -> pi/2 of tan(x)" is rejected too, since both involve a value blowing up near the limit point?</div>
+  <div class="options">
+    <button class="option" data-correct="false">Yes -- any expression that approaches infinity near the substitution point gets caught by the same is_finite() check</button>
+    <button class="option" data-correct="true">No -- verified directly, it returns Ok("limit is 16331239353195370"), a huge but finite number. π/2 has no exact f64 representation, so the substituted tan() call isn't an exact division by zero, just a division by a very small float -- is_finite() has nothing to object to. Substitution only refuses EXACT failures (0/0, a domain guard); a pole that floating-point arithmetic merely approaches reads as a real answer</button>
+    <button class="option" data-correct="false">No -- it panics instead, since tan() is undefined at exactly π/2 in Rust's standard library</button>
+  </div>
+  <div class="explain">
+    <span class="verdict"></span>
+    <p>The exact trap this question is testing: verifying one pole gets
+    caught (<code>1/x</code> at literal <code>0</code>) does not license
+    assuming every pole does. Same discipline as every prior lesson's
+    closing question, now applied to the capstone's own headline
+    feature.</p>
+  </div>
+</div>
+
+<h2>What's next</h2>
+<p>
+  This closes out the planned curriculum — <code>tokenizer.rs</code>
+  through the plausibility gate, <code>expr.rs</code>'s full grammar,
+  <code>latex.rs</code>, and now limits by substitution, each verified
+  end-to-end against the actual running code, not just a green test
+  suite. What remains is genuinely optional: the six extra functions
+  from Lesson 0017's Definition of Done
+  (<code>abs</code>/<code>floor</code>/<code>ceil</code>/<code>asin</code>/<code>acos</code>/<code>atan</code>),
+  roots (<code>\sqrt</code>/<code>\sqrt[k]{}</code>) deferred from Lesson
+  0019, and the large natural-language vocabulary expansion this course
+  deliberately stayed out of since Lesson 0013 — all real, all in the
+  reference repo, none required to call the mission complete.
+</p>
+
+<footer>
+  Reference docs: <code>../reference/rust-syntax-cheatsheet.html</code> ·
+  <code>../reference/latcal-pipeline-map.html</code><br>
+  Source of truth: <a href="https://github.com/lidm0707/latent-calculator/blob/main/.plans/08-numerical-limit.md">github.com/lidm0707/latent-calculator — .plans/08-numerical-limit.md</a> ·
+  <a href="https://github.com/lidm0707/latent-calculator/blob/main/src/transformer.rs">src/transformer.rs</a>
+</footer>
+
+<script>
+document.querySelectorAll('[data-quiz]').forEach(function (quiz) {
+  var options = quiz.querySelectorAll('.option');
+  var explain = quiz.querySelector('.explain');
+  var verdict = quiz.querySelector('.verdict');
+  options.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var isCorrect = btn.getAttribute('data-correct') === 'true';
+      options.forEach(function (b) { b.disabled = true; });
+      btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+      if (!isCorrect) {
+        options.forEach(function (b) {
+          if (b.getAttribute('data-correct') === 'true') b.classList.add('correct');
+        });
+      }
+      verdict.textContent = isCorrect ? 'Correct.' : 'Not quite.';
+      verdict.className = 'verdict ' + (isCorrect ? 'good-text' : 'bad-text');
+      explain.classList.add('show');
+    });
+  });
+});
+</script>
+
+</body>
+</html>
